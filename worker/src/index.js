@@ -35,6 +35,22 @@ function validatePayload(p) {
 }
 
 function buildMessages(payload) {
+  // Adaptar el contrato del dashboard a los nombres de entrada definidos en el prompt versionado.
+  const promptInput = {
+    dataset_version: payload.dataset?.version || "unknown",
+    selected_filters: payload.filters,
+    selected_metric: {
+      key: payload.filters.metric,
+      label: payload.filters.metric_label,
+      ftp_w: payload.filters.ftp_w
+    },
+    cohort_definition: payload.cohort,
+    sessions: payload.sessions,
+    computed_statistics: payload.statistics,
+    data_quality_notes: payload.data_quality,
+    comparison_context: payload.context_secondary || []
+  };
+
   const system = [
     "Eres CoachAI, Analytics Translator especializado en deporte.",
     "Sigue estrictamente el prompt de análisis y el estándar metodológico incluidos abajo.",
@@ -54,7 +70,7 @@ function buildMessages(payload) {
     "Respeta los filtros exactamente como están definidos. La selección de sesiones y los cálculos fueron preparados por el motor del dashboard.",
     "Si detectas que los datos entregados no permiten una conclusión, dilo claramente. No supongas datos que no aparecen.",
     "",
-    JSON.stringify(payload)
+    JSON.stringify(promptInput)
   ].join("\n");
 
   return [{ role: "system", content: system }, { role: "user", content: user }];
