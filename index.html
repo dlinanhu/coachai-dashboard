@@ -125,8 +125,10 @@ async function init(){
  '<div class="insight"><span class="bullet" style="color:var(--violet)">02</span><div><b>Consolidar el fondo ciclista.</b><p>Priorizar continuidad, pacing y nutrición antes de progresar duración.</p></div></div>'+
  '<div class="insight"><span class="bullet" style="color:var(--violet)">03</span><div><b>Completar la trazabilidad multideportiva.</b><p>Consolidar natación y registrar sesiones de fuerza con regularidad.</p></div></div>'+
  '<div class="insight"><span class="bullet" style="color:var(--violet)">04</span><div><b>Progresar running con prudencia.</b><p>La lectura de impacto y cualquier ajuste de retorno se mantienen en el seguimiento privado.</p></div></div></section>'+
- updateCyclingChart(d); document.getElementById('cycleFilter').addEventListener('change',()=>updateCyclingChart(d)); document.getElementById('cycleMetric').addEventListener('change',()=>updateCyclingChart(d));
  '<p class="note">Privacidad: esta página pública contiene métricas deportivas agregadas. No incluye datos médicos, HRV, sueño, frecuencia cardiaca, identificadores de actividades ni ubicaciones precisas. Los datos se extraen del repositorio privado, se depuran y se publican como una instantánea.</p>';
+  updateCyclingChart(d);
+  document.getElementById('cycleFilter').addEventListener('change',()=>updateCyclingChart(d));
+  document.getElementById('cycleMetric').addEventListener('change',()=>updateCyclingChart(d));
  }catch(e){document.getElementById("app").innerHTML='<section class="card">No se pudieron cargar los datos. Actualiza la página en unos instantes.</section>';console.error(e)}
 }
 init();
