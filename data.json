@@ -92,16 +92,6 @@
   ],
   "z2_rides_60m": [
     {
-      "date": "2026-11-18",
-      "start_local": "07:41",
-      "minutes": 60,
-      "avg_w": 106,
-      "np_w": 110,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
-    },
-    {
       "date": "2026-11-25",
       "start_local": "07:48",
       "minutes": 60,
@@ -282,16 +272,6 @@
       "time_of_day": "No clasificado"
     },
     {
-      "date": "2026-11-18",
-      "start_local": "07:41",
-      "minutes": 60,
-      "avg_w": 106,
-      "np_w": 110,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
-    },
-    {
       "date": "2026-11-22",
       "minutes": 150,
       "avg_w": 71,
@@ -456,7 +436,7 @@
   ],
   "cycling_filter_notes": [
     "Historial Garmin disponible en AthleteData: desde 2026-11-12. El comparador contiene las sesiones de ciclismo incorporadas; no equivale al historial deportivo completo de toda la vida.",
-    "Las 11 sesiones llamadas Rodillo z2 60 min tienen hora local de inicio disponible en Garmin.",
+    "Las 10 sesiones llamadas Rodillo z2 60 min tienen hora local de inicio disponible en Garmin.",
     "Clasificación horaria: mañana = antes de las 12:00; noche = 18:00 o más tarde. Se conservan horas locales de Lima.",
     "Los fondos largos, rodillos Z2, calidad y test FTP son protocolos distintos; comparar cada categoría por separado.",
     "Commuting aún no tiene una serie de potencia comparable incorporada."
