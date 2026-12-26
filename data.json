@@ -130,16 +130,6 @@
   ],
   "cycling_sessions": [
     {
-      "date": "2026-10-25",
-      "minutes": 125,
-      "avg_w": 106,
-      "np_w": 108,
-      "cadence": 85,
-      "category": "Fondo largo",
-      "kind": "Fondo ≥2h",
-      "time_of_day": "No clasificado"
-    },
-    {
       "date": "2026-10-31",
       "minutes": 125,
       "avg_w": 79,
