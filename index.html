@@ -1,72 +1,83 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f">
-<title>CoachAI · Mi Performance</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><title>CoachAI · Mi Performance</title>
 <style>
-:root{--bg:#07111f;--panel:#101e30;--panel2:#14263a;--line:#263a50;--text:#f3f7fc;--muted:#9aadc2;--cyan:#42d4f4;--blue:#5597ff;--orange:#ff9b58;--violet:#bd8bff;--green:#59dc91;--yellow:#f6c75a}
+:root{--bg:#07111f;--panel:#101e30;--panel2:#0b1929;--line:#263a50;--text:#f3f7fc;--muted:#9aadc2;--cyan:#42d4f4;--blue:#5597ff;--green:#59dc91;--violet:#bd8bff;--amber:#f6c75a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#29425b 0,#0b1929 35%,var(--bg) 72%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:760px;margin:auto;padding:18px 15px 42px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 22px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.5px}.mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,var(--cyan),#3978ff);display:grid;place-items:center;color:#07111f;font-weight:900}.updated{font-size:11px;color:var(--muted);text-align:right}
-h1{font-size:29px;line-height:1.1;margin:5px 0 6px;letter-spacing:-1px}.sub{color:var(--muted);margin:0 0 20px}.eyebrow{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);font-weight:800}
-.card{background:linear-gradient(145deg,rgba(22,39,59,.96),rgba(12,25,41,.98));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 28px #0002}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.section-head h2{font-size:18px;margin:0;letter-spacing:-.3px}.tag{font-size:10px;color:var(--muted);border:1px solid #33475d;border-radius:20px;padding:4px 8px}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0b1929;border:1px solid #20364d;border-radius:14px;padding:13px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:27px;letter-spacing:-1px;margin:3px 0}.metric em{font-style:normal;color:var(--green);font-size:11px}
-.goal{display:flex;align-items:center;justify-content:space-between;gap:10px}.goal strong{font-size:20px}.goal p{margin:3px 0;color:var(--muted);font-size:12px}.progress{height:7px;background:#26394d;border-radius:9px;overflow:hidden;margin-top:13px}.progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue))}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#0b1929;border:1px solid #263a50;border-radius:12px;text-align:center;padding:9px 2px}.day b{font-size:11px;display:block}.day span{display:block;font-size:17px;margin:6px 0}.day small{font-size:9px;color:var(--muted)}
-.big{font-size:32px;font-weight:800;letter-spacing:-1.4px}.unit{font-size:13px;color:var(--muted);font-weight:600}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.mini strong{font-size:18px;display:block}.mini small{color:var(--muted);font-size:11px}
-.chart{width:100%;height:auto;display:block;margin-top:8px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:10px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
-.discipline{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #22364b}.discipline:last-child{border:0;padding-bottom:0}.ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:#17344a}.discipline b{display:block;font-size:14px}.discipline small{color:var(--muted);font-size:11px}.status{font-size:10px;border:1px solid #34516a;border-radius:15px;padding:4px 7px;color:var(--muted)}
-.insight{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #22364b}.insight:last-child{border:0}.bullet{color:var(--green);font-weight:900}.insight b{font-size:12px}.insight p{margin:2px 0 0;color:#b7c6d5;font-size:12px}
-.note{font-size:10px;color:var(--muted);line-height:1.5;margin:12px 2px}.footer{text-align:center;color:#71869d;font-size:10px;padding:16px}
+.wrap{max-width:760px;margin:auto;padding:18px 15px 42px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 22px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.5px}.mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,var(--cyan),#3978ff);display:grid;place-items:center;color:#07111f;font-weight:900}.updated{font-size:10px;color:var(--muted);text-align:right}.eyebrow{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);font-weight:800}
+h1{font-size:29px;line-height:1.1;margin:5px 0 6px;letter-spacing:-1px}.sub{color:var(--muted);margin:0 0 20px}
+.card{background:linear-gradient(145deg,rgba(22,39,59,.96),rgba(12,25,41,.98));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 28px #0002}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}.head h2{font-size:18px;margin:0;letter-spacing:-.3px}.tag{font-size:10px;color:var(--muted);border:1px solid #33475d;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel2);border:1px solid #20364d;border-radius:14px;padding:13px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:27px;letter-spacing:-1px;margin:3px 0}.metric em{font-style:normal;color:var(--green);font-size:11px}
+.goal{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0}.goal strong{font-size:18px}.goal p{margin:3px 0;color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0b1929;border:1px solid #20364d;border-radius:13px;padding:12px}.stat small{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:22px;margin:3px 0}
+.big{font-size:34px;font-weight:800;letter-spacing:-1.4px}.unit{font-size:13px;color:var(--muted);font-weight:600}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.mini strong{font-size:16px;display:block}.mini small{color:var(--muted);font-size:11px}
+.chart{width:100%;height:auto;display:block;margin-top:8px}.chart text{font-family:system-ui,sans-serif}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:10px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.insight{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #22364b}.insight:last-child{border:0}.bullet{color:var(--green);font-weight:900}.insight b{font-size:13px}.insight p{margin:2px 0 0;color:#b7c6d5;font-size:12px}
+.note{font-size:10px;color:var(--muted);line-height:1.5;margin:12px 2px}.footer{text-align:center;color:#71869d;font-size:10px;padding:16px}.pill{display:inline-block;border:1px solid #34516a;border-radius:20px;padding:4px 8px;font-size:10px;color:var(--muted)}
+.barlist{display:grid;gap:9px}.barrow{display:grid;grid-template-columns:72px 1fr 42px;gap:8px;align-items:center;font-size:11px;color:var(--muted)}.bar{height:8px;background:#26394d;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:9px}
+.notice{border-left:3px solid var(--amber);padding:9px 11px;background:#241f17;border-radius:8px;color:#e5d4b0;font-size:11px}
 @media(min-width:620px){.hero{grid-template-columns:repeat(4,1fr)}.split{grid-template-columns:1.1fr .9fr}.card{padding:19px}.wrap{padding-top:26px}}
-</style>
-</head>
+</style></head>
 <body><main class="wrap">
-<header class="top"><div class="brand"><div class="mark">C</div>CoachAI <span style="color:#526b83;font-weight:400">/</span> Mi Performance</div><div class="updated">PROTOTIPO<br>25 DIC 2026</div></header>
-<div class="eyebrow">Athlete performance overview</div><h1>Tu proceso. Tus datos. Tu siguiente paso.</h1><p class="sub">Seguimiento deportivo hacia el 70.3 de Perú y el Ironman 2028.</p>
-<section class="hero">
-<div class="metric"><small>FTP operativo</small><strong>134 <span class="unit">W</span></strong><em>Referencia actual</em></div>
-<div class="metric"><small>Último fondo en rodillo</small><strong>2h30</strong><em>20 dic · Z2</em></div>
-<div class="metric"><small>Potencia media</small><strong>79 <span class="unit">W</span></strong><em>NP 82 W</em></div>
-<div class="metric"><small>Cadencia media</small><strong>86 <span class="unit">rpm</span></strong><em>Último fondo</em></div>
-</section>
-<section class="card"><div class="section-head"><h2>🎯 Objetivos deportivos</h2><span class="tag">ROAD TO 2028</span></div>
-<div class="goal"><div><strong>IRONMAN 70.3 Perú</strong><p>25 de abril de 2027 · Objetivo principal: llegar sano y completar.</p></div><div style="font-size:27px">🏁</div></div>
-<div class="progress"><span></span></div>
-<div class="goal" style="margin-top:16px"><div><strong>Ironman Brasil</strong><p>2028 · Horizonte de largo plazo; fecha por definir.</p></div><div style="font-size:27px">🇧🇷</div></div></section>
-<section class="card"><div class="section-head"><h2>🗓️ Estructura semanal</h2><span class="tag">PLAN DE REFERENCIA</span></div>
-<div class="week">
-<div class="day"><b>LUN</b><span>🏋️</span><small>Fuerza</small></div><div class="day"><b>MAR</b><span>🚴</span><small>Commute</small></div><div class="day"><b>MIÉ</b><span>🚴</span><small>Rodillo</small></div><div class="day"><b>JUE</b><span>🚴</span><small>Commute</small></div><div class="day"><b>VIE</b><span>🏊</span><small>Swim + fuerza</small></div><div class="day"><b>SÁB</b><span>🏃</span><small>CACOS*</small></div><div class="day"><b>DOM</b><span>🚴</span><small>Fondo</small></div>
-</div><p class="note">Es la distribución de referencia acordada, no un registro de cumplimiento. CACOS* se mantiene únicamente dentro de la progresión de retorno autorizada y según respuesta.</p></section>
-<section class="card"><div class="section-head"><h2>🚴 Ciclismo</h2><span class="tag">BASE + DESARROLLO</span></div>
-<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">134 <span class="unit">W</span></div><p class="note">Estimación operativa derivada del test de 20 min del 24/12/2026. No es un valor de laboratorio.</p>
-<div class="mini"><small>Último fondo · 20 dic</small><strong>57.6 km · 2h30</strong><small>79 W media · 82 W normalizada</small></div></div>
-<div><div class="eyebrow">Fondos registrados</div><svg class="chart" viewBox="0 0 300 150" role="img" aria-label="Potencia media de dos fondos registrados"><line x1="30" y1="20" x2="285" y2="20" stroke="#30445a"/><line x1="30" y1="65" x2="285" y2="65" stroke="#30445a"/><line x1="30" y1="110" x2="285" y2="110" stroke="#30445a"/><text x="2" y="24" fill="#91a7bd" font-size="10">100</text><text x="8" y="69" fill="#91a7bd" font-size="10">85</text><text x="8" y="114" fill="#91a7bd" font-size="10">70</text><polyline points="60,50 245,83" fill="none" stroke="#42d4f4" stroke-width="3"/><circle cx="60" cy="50" r="5" fill="#42d4f4"/><circle cx="245" cy="83" r="5" fill="#42d4f4"/><text x="42" y="39" fill="#eaf7ff" font-size="11">90 W</text><text x="227" y="72" fill="#eaf7ff" font-size="11">79 W</text><text x="38" y="135" fill="#91a7bd" font-size="10">13 dic</text><text x="222" y="135" fill="#91a7bd" font-size="10">20 dic</text></svg><div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>Potencia media</span></div></div></div>
-<div class="mini"><div class="split"><div><small>13 dic · fondo anterior</small><strong>90 W media · NP 92 W</strong><small>FC media 124 ppm · RPE 3/10</small></div><div><small>20 dic · último fondo</small><strong>79 W media · NP 82 W</strong><small>FC media 127 ppm · RPE 4/10</small></div></div></div>
-<p class="note">Dos sesiones no constituyen una tendencia de fitness. La diferencia de potencia se observa, pero no se atribuye a calor, fatiga u otra causa sin evidencia.</p></section>
-<section class="card"><div class="section-head"><h2>Disciplinas</h2><span class="tag">ESTADO DE REGISTRO</span></div>
-<div class="discipline"><div class="ico">🏊</div><div><b>Natación</b><small>Entrenamiento bajo dirección de entrenadora. Falta consolidar métricas en el repositorio.</small></div><span class="status">Pendiente</span></div>
-<div class="discipline"><div class="ico">🏃</div><div><b>Running / CACOS</b><small>Última sesión documentada: 18 dic · 5 × (3 min correr / 3 min caminar).</small></div><span class="status">Retorno</span></div>
-<div class="discipline"><div class="ico">🏋️</div><div><b>Fuerza</b><small>Plan estructurado de 3 sesiones; registros recientes de 19 y 21 dic.</small></div><span class="status">En curso</span></div>
-</section>
-<section class="card"><div class="section-head"><h2>📈 Tendencias y contexto</h2><span class="tag">DATOS DISPONIBLES</span></div>
-<div class="discipline"><div class="ico">⚡</div><div><b>FTP actualizado</b><small>El valor operativo pasó a 134 W tras el test del 24/12. Falta acumular sesiones con zonas actualizadas.</small></div><span class="status">Nuevo baseline</span></div>
-<div class="discipline"><div class="ico">🚴</div><div><b>Fondos consistentes</b><small>Dos fondos comparables de 2h30 registrados el 13 y 20 de diciembre.</small></div><span class="status">2 sesiones</span></div>
-<div class="discipline"><div class="ico">🧭</div><div><b>Calidad de datos</b><small>Las métricas de natación y algunos registros de fuerza todavía necesitan estandarización.</small></div><span class="status">En mejora</span></div>
-</section>
-<section class="card"><div class="section-head"><h2>🧠 Hallazgos de CoachAI</h2><span class="tag">LECTURA ACTUAL</span></div>
-<div class="insight"><span class="bullet">●</span><div><b>El ciclismo tiene una referencia nueva.</b><p>FTP 134 W es el punto de partida para recalibrar zonas y evaluar la evolución futura; no conviene juzgar progreso con una sola prueba.</p></div></div>
-<div class="insight"><span class="bullet">●</span><div><b>El fondo ya tiene una base observable.</b><p>Se han documentado dos sesiones de 2h30. La prioridad es consolidar tolerancia y pacing antes de aumentar duración.</p></div></div>
-<div class="insight"><span class="bullet">●</span><div><b>El retorno a correr debe progresar por respuesta.</b><p>La última sesión registrada fue 5 bloques de 3 min correr / 3 min caminar. El siguiente paso no se decide solo por métricas cardiovasculares.</p></div></div>
-<div class="insight"><span class="bullet">●</span><div><b>Hay una oportunidad de mejorar la trazabilidad.</b><p>Registrar natación, RPE, sensaciones y detalle de fuerza permitirá que el análisis semanal sea más completo.</p></div></div>
-</section>
-<section class="card" style="border-color:#55447b;background:linear-gradient(145deg,#211d3c,#101b30)"><div class="section-head"><h2>🚩 Próximos focos</h2><span class="tag">SIGUIENTE BLOQUE</span></div>
-<div class="insight"><span class="bullet" style="color:var(--violet)">01</span><div><b>Usar FTP 134 W como baseline.</b><p>Actualizar las zonas y observar cómo responde el entrenamiento real.</p></div></div>
-<div class="insight"><span class="bullet" style="color:var(--violet)">02</span><div><b>Consolidar el fondo ciclista.</b><p>Priorizar continuidad, pacing y nutrición antes de progresar el tiempo.</p></div></div>
-<div class="insight"><span class="bullet" style="color:var(--violet)">03</span><div><b>Registrar natación y fuerza con más detalle.</b><p>Completar la foto multideportiva sin inventar datos ausentes.</p></div></div>
-<div class="insight"><span class="bullet" style="color:var(--violet)">04</span><div><b>Mantener prudencia en CACOS.</b><p>La progresión de impacto debe respetar la pauta clínica y la respuesta local.</p></div></div>
-</section>
-<p class="note">Privacidad: este prototipo omite métricas personales de salud y detalles médicos. Los valores deportivos se muestran como datos agregados. Las notas de análisis distinguen observaciones de hipótesis.</p>
-<div class="footer">CoachAI · Athlete Performance Dashboard · Prototipo v0.1</div>
-</main></body></html>
+<header class="top"><div class="brand"><div class="mark">C</div>CoachAI <span style="color:#526b83;font-weight:400">/</span> Mi Performance</div><div class="updated">ATHLETE DASHBOARD<br><span id="updated">Cargando datos…</span></div></header>
+<div class="eyebrow">Athlete performance overview</div><h1>Tu proceso. Tus datos. Tu siguiente paso.</h1><p class="sub">Seguimiento deportivo hacia el 70.3 de Perú y el Ironman Brasil 2028.</p>
+<div id="app"><section class="card">Cargando el conjunto de datos…</section></div>
+<div class="footer">CoachAI · Athlete Performance Dashboard · v0.2 · Datos agregados</div>
+</main>
+<script>
+const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("es-PE",{day:"2-digit",month:"short"});
+function lineChart(items,key,label,color="#42d4f4"){
+ const w=320,h=150,p=28,vals=items.map(x=>x[key]),min=Math.floor(Math.min(...vals)/10)*10-5,max=Math.ceil(Math.max(...vals)/10)*10+5;
+ const x=i=>p+i*(w-2*p)/(items.length-1),y=v=>h-p-(v-min)*(h-2*p)/(max-min);
+ let grid=[0,1,2,3].map(i=>{let v=min+(max-min)*i/3,yy=y(v);return '<line x1="'+p+'" y1="'+yy+'" x2="'+(w-p)+'" y2="'+yy+'" stroke="#30445a"/><text x="2" y="'+(yy+3)+'" fill="#91a7bd" font-size="9">'+Math.round(v)+'</text>'}).join("");
+ let points=items.map((d,i)=>x(i)+","+y(d[key])).join(" ");
+ let dots=items.map((d,i)=>'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="3.5" fill="'+color+'"><title>'+fmtDate(d.date)+': '+d[key]+' W</title></circle>').join("");
+ let labels=items.map((d,i)=>i%Math.ceil(items.length/4)===0||i===items.length-1?'<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="middle" fill="#91a7bd" font-size="9">'+fmtDate(d.date)+'</text>':"").join("");
+ return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+grid+'<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
+}
+function barList(items,key){const max=Math.max(...items.map(x=>x[key]));return '<div class="barlist">'+items.map(x=>'<div class="barrow"><span>'+fmtDate(x.date)+'</span><div class="bar"><span style="width:'+x[key]/max*100+'%"></span></div><b>'+x[key]+' W</b></div>').join("")+'</div>'}
+async function init(){
+ try{
+ const d=await fetch("./data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No se pudo cargar data.json");return r.json()});
+ document.getElementById("updated").textContent="Actualizado "+fmtDate(d.updated_at);
+ const o=d.overview,r=d.running,s=d.strength;
+ document.getElementById("app").innerHTML=
+ '<section class="hero">'+
+ '<div class="metric"><small>FTP operativo</small><strong>'+o.ftp_w+' <span class="unit">W</span></strong><em>Baseline actual</em></div>'+
+ '<div class="metric"><small>Entrenamiento · 30 días</small><strong>'+o.total_hours+' <span class="unit">h</span></strong><em>'+o.sessions+' sesiones registradas</em></div>'+
+ '<div class="metric"><small>Ciclismo · 30 días</small><strong>'+o.cycling_hours+' <span class="unit">h</span></strong><em>'+o.cycling_km+' km · '+o.cycling_sessions+' sesiones</em></div>'+
+ '<div class="metric"><small>Running · 30 días</small><strong>'+o.running_hours+' <span class="unit">h</span></strong><em>'+o.running_km+' km registrados</em></div></section>'+
+ '<section class="card"><div class="head"><h2>🎯 Objetivos deportivos</h2><span class="tag">ROAD TO 2028</span></div>'+
+ d.goals.map((g,i)=>'<div class="goal"><div><strong>'+g.name+'</strong><p>'+g.date+' · '+g.description+'</p></div><div style="font-size:25px">'+(i===0?'🏁':'🇧🇷')+'</div></div>').join("")+'</section>'+
+ '<section class="card"><div class="head"><h2>📊 Actividad reciente</h2><span class="tag">ÚLTIMOS 30 DÍAS</span></div>'+
+ '<div class="grid2"><div class="stat"><small>Fuerza</small><strong>'+o.strength_hours+' h</strong><small>Tiempo registrado</small></div><div class="stat"><small>Natación</small><strong>—</strong><small>Métricas por consolidar</small></div></div>'+
+ '<p class="note">Distribución del tiempo registrado: ciclismo '+Math.round(o.cycling_hours/o.total_hours*100)+'%, running '+Math.round(o.running_hours/o.total_hours*100)+'% y fuerza '+Math.round(o.strength_hours/o.total_hours*100)+'%. Los porcentajes pueden no sumar 100% por redondeo y por disciplinas sin datos consolidados.</p></section>'+
+ '<section class="card"><div class="head"><h2>🚴 Ciclismo · fondos largos</h2><span class="tag">≥ 2 HORAS</span></div>'+
+ '<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">'+o.ftp_w+' <span class="unit">W</span></div><p class="note">'+o.ftp_status+'.</p></div><div><div class="eyebrow">Último fondo · 20 dic</div><div class="big">2h30</div><p class="note">79 W media · 82 W normalizada · 86 rpm.</p></div></div>'+
+ '<div class="mini"><b style="font-size:12px">Potencia media por sesión</b>'+lineChart(d.long_rides,"avg_w","Potencia media en fondos largos")+'<div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>W medios</span><span>8 fondos · oct–dic</span></div></div>'+
+ '<div class="mini"><b style="font-size:12px">Comparación de los últimos fondos</b><div class="grid2"><div class="stat"><small>13 dic</small><strong>90 W</strong><small>NP 92 W · 2h30</small></div><div class="stat"><small>20 dic</small><strong>79 W</strong><small>NP 82 W · 2h30</small></div></div></div>'+
+ '<p class="note">La serie muestra variabilidad, no una mejora lineal. No se atribuyen diferencias a fatiga, temperatura o hidratación sin evidencia suficiente.</p></section>'+
+ '<section class="card"><div class="head"><h2>⚡ Rodillo · sesiones de una hora</h2><span class="tag">Z2 REGISTRADO</span></div>'+
+ '<div class="big">'+d.z2_rides_60m.length+' <span class="unit">sesiones</span></div><p class="note">Potencia media de las sesiones comparables de aproximadamente 60 minutos.</p>'+
+ lineChart(d.z2_rides_60m,"avg_w","Potencia media rodillo 60 minutos", "#bd8bff")+
+ '<div class="legend"><span><i class="dot" style="background:var(--violet)"></i>Potencia media</span><span>Rango: '+Math.min(...d.z2_rides_60m.map(x=>x.avg_w))+'–'+Math.max(...d.z2_rides_60m.map(x=>x.avg_w))+' W</span></div></section>'+
+ '<section class="card"><div class="head"><h2>🏃 Running / CACOS</h2><span class="tag">REGISTRO DEPORTIVO</span></div>'+
+ '<div class="grid2"><div class="stat"><small>Última sesión</small><strong>'+fmtDate(r.latest_date)+'</strong></div><div class="stat"><small>Distancia / duración</small><strong>'+r.latest_distance_km+' km</strong><small>'+r.latest_duration_min+' min</small></div></div>'+
+ '<p style="font-size:12px;margin:12px 0 4px">'+r.format+'</p><p class="note">'+r.note+'</p></section>'+
+ '<section class="card"><div class="head"><h2>🏋️ Fuerza</h2><span class="tag">PLAN DE 3 SESIONES</span></div>'+
+ '<div class="grid2"><div class="stat"><small>Tiempo registrado · 30 días</small><strong>'+o.strength_hours+' h</strong></div><div class="stat"><small>Sesiones por semana</small><strong>'+s.plan_sessions_per_week+'</strong></div></div>'+
+ '<p class="note">Sesiones documentadas recientes: '+s.recorded_sessions.map(fmtDate).join(" · ")+'. El registro no permite todavía calcular con rigor el cumplimiento semanal.</p></section>'+
+ '<section class="card"><div class="head"><h2>🧠 Hallazgos de CoachAI</h2><span class="tag">DATOS + LECTURA</span></div>'+
+ d.insights.map((x,i)=>'<div class="insight"><span class="bullet">'+(i+1).toString().padStart(2,"0")+'</span><div><b>'+x.title+'</b><p>'+x.body+'</p></div></div>').join("")+'</section>'+
+ '<section class="card" style="border-color:#55447b;background:linear-gradient(145deg,#211d3c,#101b30)"><div class="head"><h2>🚩 Próximos focos</h2><span class="tag">SIGUIENTE BLOQUE</span></div>'+
+ '<div class="insight"><span class="bullet" style="color:var(--violet)">01</span><div><b>Usar 134 W como baseline.</b><p>Observar cómo responde la potencia en sesiones nuevas y comparables.</p></div></div>'+
+ '<div class="insight"><span class="bullet" style="color:var(--violet)">02</span><div><b>Consolidar el fondo ciclista.</b><p>Priorizar continuidad, pacing y nutrición antes de progresar duración.</p></div></div>'+
+ '<div class="insight"><span class="bullet" style="color:var(--violet)">03</span><div><b>Completar la trazabilidad multideportiva.</b><p>Consolidar natación y registrar sesiones de fuerza con regularidad.</p></div></div>'+
+ '<div class="insight"><span class="bullet" style="color:var(--violet)">04</span><div><b>Progresar running con prudencia.</b><p>La lectura de impacto y cualquier ajuste de retorno se mantienen en el seguimiento privado.</p></div></div></section>'+
+ '<p class="note">Privacidad: esta página pública contiene métricas deportivas agregadas. No incluye datos médicos, HRV, sueño, frecuencia cardiaca, identificadores de actividades ni ubicaciones precisas. Los datos se extraen del repositorio privado, se depuran y se publican como una instantánea.</p>';
+ }catch(e){document.getElementById("app").innerHTML='<section class="card">No se pudieron cargar los datos. Actualiza la página en unos instantes.</section>';console.error(e)}
+}
+init();
+</script></body></html>
