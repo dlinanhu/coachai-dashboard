@@ -195,6 +195,8 @@ function updateCyclingChart(d){
  const choice=f.value,key=m.value,ftp=d.overview.ftp_w,cacheKey=dashboardCacheKey(d,choice,key);
  let items=d.cycling_sessions.filter(x=>cohortMatch(x,choice)).sort((x,y)=>x.date.localeCompare(y.date));
  const labels={'all':'Todos los registros','fondo_201_230':'Fondo · 2:01–2:30 h','fondo_231_300':'Fondo · 2:31–3:00 h','fondo_301_330':'Fondo · 3:01–3:30 h','fondo_331_400':'Fondo · 3:31–4:00 h','fondo_401_430':'Fondo · 4:01–4:30 h','Z2 morning':'Rodillo Z2 · mañana','Z2 evening':'Rodillo Z2 · noche','Calidad':'Rodillo de calidad','Test FTP':'Test FTP'},info=metricInfo[key],vals=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v)),title=labels[choice];
+ // Se prepara el payload estructurado para la futura llamada al backend en cada cambio de filtro.
+ window.CoachAI.currentAnalysisRequest=buildCoachAIAnalysisRequest(d,choice,key,items,title);
  const cached=readDashboardCache(cacheKey);
  const cacheStatus=document.getElementById('cycleCacheStatus');
  if(cacheStatus)cacheStatus.textContent=cached?'Análisis local recuperado de caché':'Análisis local · API de IA aún no conectada';
