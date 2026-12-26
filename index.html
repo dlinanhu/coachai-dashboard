@@ -80,8 +80,40 @@ function describeGroup(items,key,ftp,title){
  let caveat='';if(n<items.length)caveat=' Hay '+(items.length-n)+' sesiones sin dato para esta métrica; no se imputaron.';
  if(key==='if'||key==='tss')caveat+=' IF/TSS dependen del FTP operativo de '+ftp+' W y son estimaciones.';
  if(title==='Todos los registros')caveat+=' Este filtro mezcla protocolos diferentes: úsalo como inventario, no como comparación de rendimiento.';
- let sport='';if(key==='avg_w'||key==='np_w')sport=' Más potencia no significa automáticamente mejor forma: contrasta duración, frecuencia cardíaca, condiciones y esfuerzo percibido.';else if(key==='cadence')sport=' Una cadencia mayor no equivale automáticamente a más eficiencia; interprétala junto con potencia y comodidad de pedaleo.';else if(key==='minutes')sport=' Una mayor duración refleja más tiempo de trabajo, no necesariamente una mejora de rendimiento.';
- return '<div class="eyebrow">INSIGHT DEL GRUPO SELECCIONADO</div><b style="display:block;margin:4px 0">'+title+' · '+metricInfo[key].label+'</b><div class="note" style="margin:4px 0">Sesiones en filtro: '+items.length+' · Datos válidos: '+n+'</div><p style="font-size:12px;margin:7px 0">'+details+'</p><p style="font-size:12px;margin:7px 0"><b>'+status+'.</b> '+explain+'</p><p style="font-size:12px;margin:7px 0">'+trendLine+'</p><p class="note">'+sport+caveat+'</p>';
+ let sportAnalysis='';
+ if(n){
+  const sortedItems=items.filter(x=>metricValue(x,key,ftp)!=null&&Number.isFinite(metricValue(x,key,ftp))).sort((a,b)=>a.date.localeCompare(b.date));
+  const latest=sortedItems[sortedItems.length-1],previous=sortedItems[sortedItems.length-2];
+  const pctChange=(a,b)=>a!=null&&b!=null&&b!==0?(a-b)/Math.abs(b)*100:null;
+  const fmtPct=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%';
+  if(key==='avg_w'||key==='np_w'){
+   const durationComparable=sortedItems.filter(x=>Math.abs(x.minutes-latest.minutes)<=10);
+   const firstComparable=durationComparable[0],lastComparable=durationComparable[durationComparable.length-1];
+   const comparableChange=durationComparable.length>=2?pctChange(metricValue(lastComparable,key,ftp),metricValue(firstComparable,key,ftp)):null;
+   const cadenceChange=durationComparable.length>=2&&firstComparable.cadence!=null&&lastComparable.cadence!=null?lastComparable.cadence-firstComparable.cadence:null;
+   const recentChange=previous?pctChange(metricValue(latest,key,ftp),metricValue(previous,key,ftp)):null;
+   sportAnalysis='<div class="note" style="margin:8px 0"><b>Lectura deportiva automática</b><br>';
+   if(durationComparable.length>=2){
+    sportAnalysis+='Comparando sesiones de duración similar (±10 min; '+durationComparable.length+' sesiones, '+firstComparable.minutes.toFixed(0)+'–'+lastComparable.minutes.toFixed(0)+' min), la potencia '+(comparableChange>2?'aumentó':comparableChange< -2?'disminuyó':'se mantuvo relativamente estable')+' '+fmtPct(comparableChange)+' entre la primera y la última. ';
+    if(cadenceChange!=null)sportAnalysis+='La cadencia cambió '+(cadenceChange>=0?'+':'')+cadenceChange.toFixed(0)+' rpm.';
+   }else{
+    sportAnalysis+='No hay al menos dos sesiones de duración suficientemente similar para afirmar una progresión de potencia a igual tiempo de trabajo. ';
+   }
+   if(previous)sportAnalysis+=' En las dos sesiones más recientes, el cambio fue '+fmtPct(recentChange)+'.';
+   sportAnalysis+='</div>';
+   sportAnalysis+='<p class="note"><b>Qué concluyo:</b> '+(durationComparable.length>=3&&comparableChange>3?'Hay una señal favorable de mayor potencia en esfuerzos de duración comparable, aunque aún debe confirmarse con más repeticiones.':durationComparable.length>=3&&comparableChange< -3?'Las sesiones comparables más recientes no muestran progresión; la potencia cayó y conviene observar si se repite antes de ajustar el entrenamiento.':'La evidencia todavía no permite confirmar una mejora de resistencia. La potencia por sí sola no informa cuánto costó producirla.')+'</p>';
+   sportAnalysis+='<p class="note"><b>Qué revisar en la próxima salida:</b> repetir una duración parecida y comparar potencia media/NP, frecuencia cardíaca media, RPE, temperatura y condiciones del rodillo. Esos datos permitirán distinguir una mejora real de cambios de carga o contexto.</p>';
+  }else if(key==='minutes'){
+   sportAnalysis='<p class="note"><b>Lectura deportiva:</b> el tiempo de sesión describe volumen, no rendimiento por sí solo. La duración reciente '+(latest.minutes>previous?.minutes?'aumentó':'no aumentó')+' respecto a la sesión anterior; para valorar adaptación hay que comprobar qué potencia y esfuerzo sostuviste durante ese tiempo.</p>';
+   sportAnalysis+='<p class="note"><b>Siguiente comparación:</b> contrasta potencia media/NP, FC y RPE en sesiones de duración parecida.</p>';
+  }else if(key==='cadence'){
+   sportAnalysis='<p class="note"><b>Lectura deportiva:</b> la cadencia debe interpretarse junto con potencia y comodidad. En las sesiones de este filtro, el rango observado fue '+metricText(min,key)+'–'+metricText(max,key)+'. No hay una cadencia objetivo universal que permita declarar una mejora.</p>';
+   sportAnalysis+='<p class="note"><b>Siguiente comparación:</b> observa si mantienes una cadencia cómoda y estable al producir una potencia y duración similares.</p>';
+  }else{
+   sportAnalysis='<p class="note"><b>Lectura deportiva:</b> '+(key==='if'?'El IF estima la intensidad relativa al FTP configurado; al cambiar el FTP, cambia el resultado.':'El TSS estimado combina duración e intensidad relativa al FTP y depende de la precisión de ambos.')+' Úsalo para contextualizar la carga, no como prueba aislada de mejora.</p>';
+  }
+ }
+ return '<div class="eyebrow">ANÁLISIS COACHAI · GRUPO SELECCIONADO</div><b style="display:block;margin:4px 0">'+title+' · '+metricInfo[key].label+'</b><div class="note" style="margin:4px 0">Sesiones en filtro: '+items.length+' · Datos válidos: '+n+'</div><p style="font-size:12px;margin:7px 0">'+details+'</p><p style="font-size:12px;margin:7px 0"><b>'+status+'.</b> '+explain+'</p><p style="font-size:12px;margin:7px 0">'+trendLine+'</p>'+sportAnalysis+'<p class="note">'+caveat+'</p>';
 }
 function showPointDetail(item,key,ftp){
  const box=document.getElementById("cyclePointDetail");if(!box)return;
