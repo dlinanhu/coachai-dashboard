@@ -2,7 +2,7 @@ import ANALYSIS_PROMPT from "../prompts/p_analisis_dashboard.md";
 import SPORTS_STANDARD from "../prompts/analytics_translator_sports_insights.md";
 
 const corsHeaders = (origin, allowedOrigin) => ({
-  "Access-Control-Allow-Origin": allowedOrigin === "*" ? "*" : (origin === allowedOrigin ? origin : allowedOrigin),
+  ...(origin && origin === allowedOrigin ? { "Access-Control-Allow-Origin": origin } : {}),
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
@@ -76,6 +76,27 @@ function buildMessages(payload) {
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
 
+async function verifyTurnstile(token, secret, remoteIp) {
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+
+  const form = new FormData();
+  form.set("secret", secret);
+  form.set("response", token);
+  if (remoteIp) form.set("remoteip", remoteIp);
+
+  try {
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: form
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.success === true;
+  } catch {
+    return false;
+  }
+}
+
 async function cachedResponse(cache, key) {
   const request = new Request("https://coachai-cache.invalid/" + key, { method: "GET" });
   const hit = await cache.match(request);
@@ -88,9 +109,17 @@ export default {
     const allowedOrigin = env.ALLOWED_ORIGIN || "*";
     const cors = corsHeaders(origin, allowedOrigin);
 
+    if (!origin || !allowedOrigin || allowedOrigin === "*" || origin !== allowedOrigin) {
+      return json({ error: "Origen no autorizado." }, 403, cors);
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return json({ error: "Método no permitido." }, 405, cors);
-    if (allowedOrigin !== "*" && origin !== allowedOrigin) return json({ error: "Origen no autorizado." }, 403, cors);
+    if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+      return json({ error: "Content-Type debe ser application/json." }, 415, cors);
+    }
+    if (!env.TURNSTILE_SECRET) {
+      return json({ error: "La protección antiabuso aún no está configurada." }, 503, cors);
+    }
     if (!env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) {
       return json({ error: "El backend aún no está configurado con proveedor, modelo y clave API." }, 503, cors);
     }
@@ -106,6 +135,13 @@ export default {
 
     const validationError = validatePayload(payload);
     if (validationError) return json({ error: validationError }, 400, cors);
+
+    const turnstileValid = await verifyTurnstile(
+      payload.turnstile_token,
+      env.TURNSTILE_SECRET,
+      request.headers.get("CF-Connecting-IP")
+    );
+    if (!turnstileValid) return json({ error: "Verificación de seguridad fallida. Inténtalo nuevamente." }, 403, cors);
 
     const cacheKey = await sha256(JSON.stringify({
       contract: payload.contract_version,
