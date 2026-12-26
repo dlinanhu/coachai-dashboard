@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dashboard_version": "0.2",
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26",
   "source": "athleteProfile — registros privados revisados y depurados",
   "privacy": "Solo métricas deportivas agregadas. Sin datos médicos, biométricos de recuperación, identificadores ni ubicaciones precisas.",
   "goals": [
@@ -20,11 +20,11 @@
     "ftp_w": 134,
     "ftp_status": "Estimación operativa del test de 20 min del 24/12/2026",
     "period_days": 30,
-    "total_hours": 25.8,
-    "sessions": 25,
-    "cycling_hours": 18.4,
-    "cycling_sessions": 14,
-    "cycling_km": 447.6,
+    "total_hours": 26.8,
+    "sessions": 26,
+    "cycling_hours": 19.4,
+    "cycling_sessions": 15,
+    "cycling_km": 472,
     "running_hours": 2.2,
     "running_sessions": 4,
     "running_km": 14.9,
@@ -120,7 +120,7 @@
     {
       "type": "observation",
       "title": "La base de una hora es más amplia",
-      "body": "Hay diez sesiones Z2 comparables registradas entre noviembre y diciembre. La potencia media varió entre 68 y 106 W; conviene comparar sesiones con contexto y objetivo similares."
+      "body": "Hay once sesiones de rodillo Z2 de aproximadamente una hora registradas entre noviembre y diciembre. La potencia media varió entre 68 y 106 W; conviene comparar sesiones con contexto y objetivo similares."
     },
     {
       "type": "data",
@@ -330,11 +330,22 @@
       "category": "Test FTP",
       "kind": "Test FTP 20 min",
       "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-26",
+      "start_local": "11:06",
+      "minutes": 60,
+      "avg_w": 90,
+      "np_w": 94,
+      "cadence": 83,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     }
   ],
   "cycling_filter_notes": [
     "Historial Garmin disponible en AthleteData: desde 2026-11-12. El comparador contiene las sesiones de ciclismo incorporadas; no equivale al historial deportivo completo de toda la vida.",
-    "Las 10 sesiones llamadas Rodillo z2 60 min tienen hora local de inicio disponible en Garmin.",
+    "Las 11 sesiones llamadas Rodillo z2 60 min tienen hora local de inicio disponible en Garmin; 8 son de mañana y 3 de noche.",
     "Clasificación horaria: mañana = antes de las 12:00; noche = 18:00 o más tarde. Se conservan horas locales de Lima.",
     "Los fondos largos, rodillos Z2, calidad y test FTP son protocolos distintos; comparar cada categoría por separado.",
     "Commuting aún no tiene una serie de potencia comparable incorporada."
