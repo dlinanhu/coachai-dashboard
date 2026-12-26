@@ -90,7 +90,18 @@ function updateCyclingChart(d){
 }
 async function init(){
  try{
- const d=await fetch("./data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No se pudo cargar data.json");return r.json()});
+ const dataSources=["./data.json?rev=975722a4","https://raw.githubusercontent.com/dlinanhu/coachai-dashboard/main/data.json"];
+  let d=null,lastError=null;
+  for(const url of dataSources){
+   try{
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+    clearTimeout(timer);
+    if(!response.ok)throw Error("HTTP "+response.status+" al cargar datos");
+    d=await response.json();break;
+   }catch(err){lastError=err;}
+  }
+  if(!d)throw lastError||Error("No se pudo cargar el conjunto de datos");
  document.getElementById("updated").textContent="Actualizado "+fmtDate(d.updated_at);
  const o=d.overview,r=d.running,s=d.strength;
  document.getElementById("app").innerHTML=
@@ -129,7 +140,7 @@ async function init(){
   updateCyclingChart(d);
   document.getElementById('cycleFilter').addEventListener('change',()=>updateCyclingChart(d));
   document.getElementById('cycleMetric').addEventListener('change',()=>updateCyclingChart(d));
- }catch(e){document.getElementById("app").innerHTML='<section class="card">No se pudieron cargar los datos. Actualiza la página en unos instantes.</section>';console.error(e)}
+ }catch(e){document.getElementById("app").innerHTML='<section class="card">No se pudieron cargar los datos. Comprueba tu conexión y vuelve a intentarlo. <small style="display:block;color:var(--muted);margin-top:8px">Detalle: '+String(e&&e.message||e)+'</small></section>';document.getElementById("updated").textContent="Error al cargar";console.error(e)}
 }
 init();
 </script></body></html>
