@@ -15,7 +15,10 @@ Configurar como variables/secrets del Worker:
 - `AI_BASE_URL`: endpoint de chat completions del proveedor.
 - `AI_MODEL`: identificador exacto del modelo contratado.
 - `AI_API_KEY`: secreto de la API.
-- `ALLOWED_ORIGIN`: origen permitido del dashboard (ya propuesto en wrangler.toml).
+- `TURNSTILE_SECRET`: secreto de Cloudflare Turnstile para validar cada solicitud en el servidor.
+- `ALLOWED_ORIGIN`: origen exacto permitido del dashboard (ya propuesto en wrangler.toml).
+
+El dashboard deberá enviar `turnstile_token` en el JSON de cada solicitud. El Worker valida ese token con el servicio Siteverify antes de consultar la caché o el proveedor de IA. La integración del widget público de Turnstile en el frontend y la configuración de sus claves todavía son pasos pendientes. El Worker falla de forma cerrada si falta el secreto o la validación no es satisfactoria.
 
 Opcional:
 - `AI_MAX_TOKENS`: máximo de tokens de salida.
@@ -35,6 +38,11 @@ Las copias incluidas en `prompts/` son snapshots versionados de:
 
 Cuando cambie la fuente metodológica, actualizar también estas copias y sus versiones.
 
-## Seguridad pendiente antes de publicar
+## Seguridad y pendientes antes de producción
 
-El control CORS limita orígenes de navegador, pero CORS no autentica clientes ni evita llamadas directas. Antes de poner el endpoint en producción hay que añadir protección contra abuso (por ejemplo, Cloudflare Turnstile validado en servidor o un control de acceso/rate limit equivalente), además de configurar límites de gasto en el proveedor.
+- El Worker exige el origen exacto configurado en `ALLOWED_ORIGIN`; no acepta comodines ni solicitudes sin origen.
+- Valida Cloudflare Turnstile en el servidor antes de acceder a la caché o al proveedor de IA.
+- CORS no sustituye Turnstile ni limita por sí solo el abuso.
+- Sigue pendiente integrar el widget Turnstile en el dashboard y configurar `TURNSTILE_SECRET` como secreto del Worker.
+- Configurar límites de gasto y alertas en el proveedor de IA antes de habilitar el servicio públicamente.
+- Aplicar una política de rate limiting en Cloudflare antes de producción para limitar solicitudes repetidas desde un mismo origen/IP.
