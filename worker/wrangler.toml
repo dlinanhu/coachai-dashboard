@@ -1,0 +1,15 @@
+name = "coachai-analysis-api"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+# Cloudflare Workers. Secrets and provider settings are configured in the dashboard,
+# never committed to this repository.
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = false
+
+[vars]
+AI_MAX_TOKENS = "1200"
+ALLOWED_ORIGIN = "https://dlinanhu.github.io"
