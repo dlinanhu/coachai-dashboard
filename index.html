@@ -38,6 +38,26 @@ function lineChart(items,key,label,color="#42d4f4"){
  return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+grid+'<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
 }
 function barList(items,key){const max=Math.max(...items.map(x=>x[key]));return '<div class="barlist">'+items.map(x=>'<div class="barrow"><span>'+fmtDate(x.date)+'</span><div class="bar"><span style="width:'+x[key]/max*100+'%"></span></div><b>'+x[key]+' W</b></div>').join("")+'</div>'}
+function updateCyclingChart(d){
+ const f=document.getElementById("cycleFilter"),m=document.getElementById("cycleMetric");
+ if(!f||!m)return;
+ const choice=f.value,key=m.value;
+ let items=d.cycling_sessions.filter(x=>{
+  if(choice==="all")return true;
+  if(choice==="Z2 daytime")return x.category==="Rodillo Z2"&&x.time_of_day==="No verificado";
+  if(choice==="Z2 night")return x.category==="Rodillo Z2"&&x.time_of_day==="Nocturno";
+  return x.category===choice;
+ }).sort((x,y)=>x.date.localeCompare(y.date));
+ const labels={"all":"Todos los registros","Fondo largo":"Fondos ≥ 2 horas","Rodillo Z2":"Rodillo Z2 ~60 min","Z2 daytime":"Rodillo Z2 · horario no verificado","Z2 night":"Rodillo Z2 · nocturnos","Calidad":"Rodillo de calidad","Test FTP":"Test FTP"};
+ const vals=items.map(x=>x[key]),title=labels[choice];
+ document.getElementById("cycleTitle").textContent=title+" · "+(key==="avg_w"?"potencia media":"potencia normalizada");
+ document.getElementById("cycleCount").textContent=items.length+" sesiones";
+ document.getElementById("cycleAverage").textContent=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+" W":"—";
+ document.getElementById("cycleRange").textContent=vals.length?Math.min(...vals)+"–"+Math.max(...vals)+" W":"—";
+ document.getElementById("cycleChart").innerHTML=items.length>1?lineChart(items,key,title,key==="np_w"?"#bd8bff":"#42d4f4"):'<p class="note">No hay suficientes sesiones para trazar una tendencia.</p>';
+ const notes={"all":"Vista de inventario: reúne fondos, rodillos Z2, calidad y test FTP. No comparar directamente protocolos distintos.","Fondo largo":"Comparación de fondos de al menos dos horas. Revisa duración y contexto de cada sesión.","Rodillo Z2":"Sesiones de rodillo Z2 de aproximadamente una hora. Las zonas de potencia dependen del FTP configurado en cada fecha.","Z2 daytime":"Sesiones Z2 sin hora exacta verificada. No asumir que todas fueron por la mañana.","Z2 night":"Tres sesiones Z2 nocturnas identificadas. Útiles para comparar sesiones después del trabajo, sin atribuir causas.","Calidad":"Sesión de calidad separada del trabajo Z2; no mezclar para evaluar tendencia de base aeróbica.","Test FTP":"Prueba específica; no es una sesión Z2 ni un entrenamiento habitual."};
+ document.getElementById("cycleNote").textContent=notes[choice];
+}
 async function init(){
  try{
  const d=await fetch("./data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("No se pudo cargar data.json");return r.json()});
@@ -54,11 +74,13 @@ async function init(){
  '<section class="card"><div class="head"><h2>📊 Actividad reciente</h2><span class="tag">ÚLTIMOS 30 DÍAS</span></div>'+
  '<div class="grid2"><div class="stat"><small>Fuerza</small><strong>'+o.strength_hours+' h</strong><small>Tiempo registrado</small></div><div class="stat"><small>Natación</small><strong>—</strong><small>Métricas por consolidar</small></div></div>'+
  '<p class="note">Distribución del tiempo registrado: ciclismo '+Math.round(o.cycling_hours/o.total_hours*100)+'%, running '+Math.round(o.running_hours/o.total_hours*100)+'% y fuerza '+Math.round(o.strength_hours/o.total_hours*100)+'%. Los porcentajes pueden no sumar 100% por redondeo y por disciplinas sin datos consolidados.</p></section>'+
- '<section class="card"><div class="head"><h2>🚴 Ciclismo · fondos largos</h2><span class="tag">≥ 2 HORAS</span></div>'+
- '<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">'+o.ftp_w+' <span class="unit">W</span></div><p class="note">'+o.ftp_status+'.</p></div><div><div class="eyebrow">Último fondo · 20 dic</div><div class="big">2h30</div><p class="note">79 W media · 82 W normalizada · 86 rpm.</p></div></div>'+
- '<div class="mini"><b style="font-size:12px">Potencia media por sesión</b>'+lineChart(d.long_rides,"avg_w","Potencia media en fondos largos")+'<div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>W medios</span><span>8 fondos · oct–dic</span></div></div>'+
- '<div class="mini"><b style="font-size:12px">Comparación de los últimos fondos</b><div class="grid2"><div class="stat"><small>13 dic</small><strong>90 W</strong><small>NP 92 W · 2h30</small></div><div class="stat"><small>20 dic</small><strong>79 W</strong><small>NP 82 W · 2h30</small></div></div></div>'+
- '<p class="note">La serie muestra variabilidad, no una mejora lineal. No se atribuyen diferencias a fatiga, temperatura o hidratación sin evidencia suficiente.</p></section>'+
+ '<section class="card"><div class="head"><h2>🚴 Ciclismo · comparar sesiones</h2><span class="tag">FILTROS</span></div>'+
+ '<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">'+o.ftp_w+' <span class="unit">W</span></div><p class="note">'+o.ftp_status+'.</p></div><div><div class="eyebrow">Sesiones con potencia</div><div class="big">'+d.cycling_sessions.length+'</div><p class="note">Registros incorporados al comparador.</p></div></div>'+
+ '<div class="grid2" style="margin-top:12px"><label class="stat"><small>Tipo de sesión</small><select id="cycleFilter" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="all">Todos los registros</option><option value="Fondo largo">Fondos ≥ 2 horas</option><option value="Rodillo Z2">Rodillo Z2 ~60 min</option><option value="Z2 daytime">Z2 · horario no verificado</option><option value="Z2 night">Z2 · nocturnos</option><option value="Calidad">Rodillo de calidad</option><option value="Test FTP">Test FTP</option></select></label>'+
+ '<label class="stat"><small>Métrica</small><select id="cycleMetric" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="avg_w">Potencia media</option><option value="np_w">Potencia normalizada (NP)</option></select></label></div>'+
+ '<div class="mini"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="cycleTitle" style="font-size:12px">Todos los registros</b><span class="pill" id="cycleCount">21 sesiones</span></div><div id="cycleChart"></div><div class="grid2" style="margin-top:10px"><div class="stat"><small>Promedio del filtro</small><strong id="cycleAverage">—</strong></div><div class="stat"><small>Rango</small><strong id="cycleRange">—</strong></div></div></div>'+
+ '<p class="note" id="cycleNote">Selecciona una categoría para comparar sesiones con objetivos y duraciones similares. La vista general mezcla protocolos diferentes y sirve como inventario, no como comparación fisiológica directa.</p>'+
+ '<div class="notice">Tres sesiones Z2 están identificadas como nocturnas (26/11, 01/12 y 22/12). En las demás sesiones Z2 no tenemos hora exacta verificada; no las clasificamos como mañana o tarde. El commuting aún no tiene una serie comparable consolidada.</div></section>'+
  '<section class="card"><div class="head"><h2>⚡ Rodillo · sesiones de una hora</h2><span class="tag">Z2 REGISTRADO</span></div>'+
  '<div class="big">'+d.z2_rides_60m.length+' <span class="unit">sesiones</span></div><p class="note">Potencia media de las sesiones comparables de aproximadamente 60 minutos.</p>'+
  lineChart(d.z2_rides_60m,"avg_w","Potencia media rodillo 60 minutos", "#bd8bff")+
@@ -76,6 +98,7 @@ async function init(){
  '<div class="insight"><span class="bullet" style="color:var(--violet)">02</span><div><b>Consolidar el fondo ciclista.</b><p>Priorizar continuidad, pacing y nutrición antes de progresar duración.</p></div></div>'+
  '<div class="insight"><span class="bullet" style="color:var(--violet)">03</span><div><b>Completar la trazabilidad multideportiva.</b><p>Consolidar natación y registrar sesiones de fuerza con regularidad.</p></div></div>'+
  '<div class="insight"><span class="bullet" style="color:var(--violet)">04</span><div><b>Progresar running con prudencia.</b><p>La lectura de impacto y cualquier ajuste de retorno se mantienen en el seguimiento privado.</p></div></div></section>'+
+ updateCyclingChart(d); document.getElementById('cycleFilter').addEventListener('change',()=>updateCyclingChart(d)); document.getElementById('cycleMetric').addEventListener('change',()=>updateCyclingChart(d));
  '<p class="note">Privacidad: esta página pública contiene métricas deportivas agregadas. No incluye datos médicos, HRV, sueño, frecuencia cardiaca, identificadores de actividades ni ubicaciones precisas. Los datos se extraen del repositorio privado, se depuran y se publican como una instantánea.</p>';
  }catch(e){document.getElementById("app").innerHTML='<section class="card">No se pudieron cargar los datos. Actualiza la página en unos instantes.</section>';console.error(e)}
 }
