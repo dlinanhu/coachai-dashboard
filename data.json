@@ -187,7 +187,8 @@
       "np_w": 96,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 85
     },
     {
       "date": "2026-11-26",
@@ -197,7 +198,8 @@
       "np_w": 72,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Noche"
+      "time_of_day": "Noche",
+      "cadence": 82
     },
     {
       "date": "2026-11-27",
@@ -207,7 +209,8 @@
       "np_w": 94,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 80
     },
     {
       "date": "2026-11-29",
@@ -227,7 +230,8 @@
       "np_w": 89,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Noche"
+      "time_of_day": "Noche",
+      "cadence": 85
     },
     {
       "date": "2026-12-02",
@@ -237,7 +241,8 @@
       "np_w": 95,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 84
     },
     {
       "date": "2026-12-04",
@@ -247,7 +252,8 @@
       "np_w": 92,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 85
     },
     {
       "date": "2026-12-07",
@@ -257,7 +263,8 @@
       "np_w": 93,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 84
     },
     {
       "date": "2026-12-08",
@@ -267,7 +274,8 @@
       "np_w": 104,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 86
     },
     {
       "date": "2026-12-09",
@@ -298,7 +306,8 @@
       "np_w": 94,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Mañana"
+      "time_of_day": "Mañana",
+      "cadence": 85
     },
     {
       "date": "2026-12-20",
@@ -318,7 +327,8 @@
       "np_w": 71,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
-      "time_of_day": "Noche"
+      "time_of_day": "Noche",
+      "cadence": 85
     },
     {
       "date": "2026-12-24",
