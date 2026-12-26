@@ -28,20 +28,45 @@ h1{font-size:29px;line-height:1.1;margin:5px 0 6px;letter-spacing:-1px}.sub{colo
 </main>
 <script>
 const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("es-PE",{day:"2-digit",month:"short"});
-function lineChart(items,key,label,color="#42d4f4"){
- const w=320,h=150,p=28,vals=items.map(x=>x[key]),min=Math.floor(Math.min(...vals)/10)*10-5,max=Math.ceil(Math.max(...vals)/10)*10+5;
- const x=i=>p+i*(w-2*p)/(items.length-1),y=v=>h-p-(v-min)*(h-2*p)/(max-min);
- let grid=[0,1,2,3].map(i=>{let v=min+(max-min)*i/3,yy=y(v);return '<line x1="'+p+'" y1="'+yy+'" x2="'+(w-p)+'" y2="'+yy+'" stroke="#30445a"/><text x="2" y="'+(yy+3)+'" fill="#91a7bd" font-size="9">'+Math.round(v)+'</text>'}).join("");
- let points=items.map((d,i)=>x(i)+","+y(d[key])).join(" ");
- let dots=items.map((d,i)=>'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="3.5" fill="'+color+'"><title>'+fmtDate(d.date)+': '+d[key]+' W</title></circle>').join("");
+function metricValue(x,key,ftp){
+ if(key==="if")return x.np_w/ftp;
+ if(key==="tss")return (x.minutes/60)*Math.pow(x.np_w/ftp,2)*100;
+ if(key==="vi")return x.np_w/x.avg_w;
+ return x[key];
+}
+const metricInfo={
+ avg_w:{label:"Potencia media",unit:"W",digits:0},
+ np_w:{label:"Potencia normalizada (NP)",unit:"W",digits:0},
+ minutes:{label:"Duración",unit:"min",digits:0},
+ cadence:{label:"Cadencia media",unit:"rpm",digits:0},
+ if:{label:"Factor de intensidad (IF)",unit:"",digits:2},
+ tss:{label:"TSS estimado",unit:"pts",digits:0},
+ vi:{label:"Variabilidad (VI)",unit:"",digits:2}
+};
+function metricText(v,key){const m=metricInfo[key];return v==null?"Sin dato":Number(v).toFixed(m.digits)+(m.unit?" "+m.unit:"")}
+function lineChart(items,key,label,color="#42d4f4",ftp=134){
+ const valid=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v));
+ if(!valid.length)return '<p class="note">No hay datos disponibles para esta métrica.</p>';
+ const w=320,h=160,p=28,min=Math.floor(Math.min(...valid)*0.9*10)/10,max=Math.ceil(Math.max(...valid)*1.1*10)/10;
+ const lo=min===max?min-1:min,hi=min===max?max+1:max;
+ const x=i=>p+i*(w-2*p)/Math.max(1,items.length-1),y=v=>h-p-(v-lo)*(h-2*p)/(hi-lo);
+ let grid=[0,1,2,3].map(i=>{let v=lo+(hi-lo)*i/3,yy=y(v);return '<line x1="'+p+'" y1="'+yy+'" x2="'+(w-p)+'" y2="'+yy+'" stroke="#30445a"/><text x="2" y="'+(yy+3)+'" fill="#91a7bd" font-size="9">'+(Number.isInteger(v)?v:v.toFixed(1))+'</text>'}).join("");
+ let pts=items.map((d,i)=>metricValue(d,key,ftp)==null?"":x(i)+","+y(metricValue(d,key,ftp))).filter(Boolean).join(" ");
+ let dots=items.map((d,i)=>{const v=metricValue(d,key,ftp);return v==null?"":'<circle data-point="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="5" fill="'+color+'" stroke="#0b1929" stroke-width="2" style="cursor:pointer"><title>'+fmtDate(d.date)+': '+metricText(v,key)+'</title></circle>'}).join("");
  let labels=items.map((d,i)=>i%Math.ceil(items.length/4)===0||i===items.length-1?'<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="middle" fill="#91a7bd" font-size="9">'+fmtDate(d.date)+'</text>':"").join("");
- return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+grid+'<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
+ return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+grid+'<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
+}
+function showPointDetail(item,key,ftp){
+ const box=document.getElementById("cyclePointDetail");if(!box)return;
+ const v=metricValue(item,key,ftp);
+ box.innerHTML='<b>'+fmtDate(item.date)+' · '+(metricInfo[key]?.label||key)+'</b><div style="font-size:18px;font-weight:800;margin:4px 0">'+metricText(v,key)+'</div><div class="note" style="margin:4px 0">Potencia media: '+metricText(item.avg_w,"avg_w")+' · NP: '+metricText(item.np_w,"np_w")+' · Duración: '+metricText(item.minutes,"minutes")+' · Cadencia: '+metricText(item.cadence,"cadence")+'</div>';
+ box.style.display="block";
 }
 function barList(items,key){const max=Math.max(...items.map(x=>x[key]));return '<div class="barlist">'+items.map(x=>'<div class="barrow"><span>'+fmtDate(x.date)+'</span><div class="bar"><span style="width:'+x[key]/max*100+'%"></span></div><b>'+x[key]+' W</b></div>').join("")+'</div>'}
 function updateCyclingChart(d){
  const f=document.getElementById("cycleFilter"),m=document.getElementById("cycleMetric");
  if(!f||!m)return;
- const choice=f.value,key=m.value;
+ const choice=f.value,key=m.value,ftp=d.overview.ftp_w;
  let items=d.cycling_sessions.filter(x=>{
   if(choice==="all")return true;
   if(choice==="Z2 morning")return x.category==="Rodillo Z2"&&x.time_of_day==="Mañana";
@@ -49,12 +74,17 @@ function updateCyclingChart(d){
   return x.category===choice;
  }).sort((x,y)=>x.date.localeCompare(y.date));
  const labels={"all":"Todos los registros","Fondo largo":"Fondos ≥ 2 horas","Z2 morning":"Rodillo Z2 · mañana","Z2 evening":"Rodillo Z2 · noche","Calidad":"Rodillo de calidad","Test FTP":"Test FTP"};
- const vals=items.map(x=>x[key]),title=labels[choice];
- document.getElementById("cycleTitle").textContent=title+" · "+(key==="avg_w"?"potencia media":"potencia normalizada");
+ const info=metricInfo[key],valid=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v)),title=labels[choice];
+ document.getElementById("cycleTitle").textContent=title+" · "+info.label.toLowerCase();
  document.getElementById("cycleCount").textContent=items.length+" sesiones";
- document.getElementById("cycleAverage").textContent=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+" W":"—";
- document.getElementById("cycleRange").textContent=vals.length?Math.min(...vals)+"–"+Math.max(...vals)+" W":"—";
- document.getElementById("cycleChart").innerHTML=items.length>1?lineChart(items,key,title,key==="np_w"?"#bd8bff":"#42d4f4"):'<p class="note">No hay suficientes sesiones para trazar una tendencia.</p>';
+ document.getElementById("cycleAverage").textContent=valid.length?metricText(valid.reduce((a,b)=>a+b,0)/valid.length,key):"—";
+ document.getElementById("cycleRange").textContent=valid.length?metricText(Math.min(...valid),key)+" – "+metricText(Math.max(...valid),key):"—";
+ document.getElementById("cycleChart").innerHTML=items.length>1?lineChart(items,key,title+" "+info.label,key==="np_w"?"#bd8bff":"#42d4f4",ftp):'<p class="note">No hay suficientes sesiones para trazar una tendencia.</p>';
+ const detail=document.getElementById("cyclePointDetail");detail.style.display="none";detail.innerHTML="Toca un punto para ver el detalle de esa sesión.";
+ document.querySelectorAll("#cycleChart circle[data-point]").forEach(dot=>{
+  const show=()=>{const item=items[Number(dot.getAttribute("data-point"))];if(item)showPointDetail(item,key,ftp)};
+  dot.addEventListener("click",show);dot.addEventListener("pointerenter",show);
+ });
  const notes={"all":"Vista de inventario: reúne fondos, rodillos Z2, calidad y test FTP. No comparar directamente protocolos distintos.","Fondo largo":"Comparación de fondos de al menos dos horas. Revisa duración y contexto de cada sesión.","Z2 morning":"Siete sesiones Z2 iniciadas antes de las 12:00, según la hora local registrada por Garmin.","Z2 evening":"Tres sesiones Z2 iniciadas desde las 18:00, según la hora local registrada por Garmin.","Calidad":"Sesión de calidad separada del trabajo Z2; no mezclar para evaluar tendencia de base aeróbica.","Test FTP":"Prueba específica; no es una sesión Z2 ni un entrenamiento habitual."};
  document.getElementById("cycleNote").textContent=notes[choice];
 }
@@ -77,8 +107,8 @@ async function init(){
  '<section class="card"><div class="head"><h2>🚴 Ciclismo · comparar sesiones</h2><span class="tag">FILTROS</span></div>'+
  '<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">'+o.ftp_w+' <span class="unit">W</span></div><p class="note">'+o.ftp_status+'.</p></div><div><div class="eyebrow">Sesiones con potencia</div><div class="big">'+d.cycling_sessions.length+'</div><p class="note">Registros incorporados al comparador.</p></div></div>'+
  '<div class="grid2" style="margin-top:12px"><label class="stat"><small>Tipo de sesión</small><select id="cycleFilter" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="all">Todos los registros</option><option value="Fondo largo">Fondos ≥ 2 horas</option><option value="Z2 morning">Rodillo Z2 · mañana</option><option value="Z2 evening">Rodillo Z2 · noche</option><option value="Calidad">Rodillo de calidad</option><option value="Test FTP">Test FTP</option></select></label>'+
- '<label class="stat"><small>Métrica</small><select id="cycleMetric" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="avg_w">Potencia media</option><option value="np_w">Potencia normalizada (NP)</option></select></label></div>'+
- '<div class="mini"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="cycleTitle" style="font-size:12px">Todos los registros</b><span class="pill" id="cycleCount">20 sesiones</span></div><div id="cycleChart"></div><div class="grid2" style="margin-top:10px"><div class="stat"><small>Promedio del filtro</small><strong id="cycleAverage">—</strong></div><div class="stat"><small>Rango</small><strong id="cycleRange">—</strong></div></div></div>'+
+ '<label class="stat"><small>Métrica</small><select id="cycleMetric" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="avg_w">Potencia media</option><option value="np_w">Potencia normalizada (NP)</option><option value="minutes">Duración</option><option value="cadence">Cadencia media</option><option value="if">Factor de intensidad (IF)</option><option value="tss">TSS estimado</option><option value="vi">Variabilidad (VI)</option></select></label></div>'+
+ '<div class="mini"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="cycleTitle" style="font-size:12px">Todos los registros</b><span class="pill" id="cycleCount">20 sesiones</span></div><div id="cycleChart"></div><div id="cyclePointDetail" class="stat" style="display:none;margin-top:8px" aria-live="polite">Toca un punto para ver el detalle de esa sesión.</div><div class="grid2" style="margin-top:10px"><div class="stat"><small>Promedio del filtro</small><strong id="cycleAverage">—</strong></div><div class="stat"><small>Rango</small><strong id="cycleRange">—</strong></div></div></div>'+
  '<p class="note" id="cycleNote">Selecciona una categoría para comparar sesiones con objetivos y duraciones similares. La vista general mezcla protocolos diferentes y sirve como inventario, no como comparación fisiológica directa.</p>'+
  '<div class="notice">Hora local verificada para las 10 sesiones Z2: 7 de mañana y 3 de noche. El commuting aún no tiene una serie de potencia comparable consolidada.</div></section>'+
  '<section class="card"><div class="head"><h2>🏃 Running / CACOS</h2><span class="tag">REGISTRO DEPORTIVO</span></div>'+
