@@ -93,53 +93,113 @@
   "z2_rides_60m": [
     {
       "date": "2026-11-18",
+      "start_local": "07:41",
+      "minutes": 60,
       "avg_w": 106,
-      "np_w": 110
+      "np_w": 110,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-11-25",
+      "start_local": "07:48",
+      "minutes": 60,
       "avg_w": 94,
-      "np_w": 96
+      "np_w": 96,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-11-26",
+      "start_local": "20:03",
+      "minutes": 60,
       "avg_w": 68,
-      "np_w": 72
+      "np_w": 72,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
     },
     {
       "date": "2026-11-27",
+      "start_local": "06:39",
+      "minutes": 60,
       "avg_w": 89,
-      "np_w": 94
+      "np_w": 94,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-01",
+      "start_local": "19:28",
+      "minutes": 60,
       "avg_w": 85,
-      "np_w": 89
+      "np_w": 89,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
     },
     {
       "date": "2026-12-02",
+      "start_local": "07:24",
+      "minutes": 60,
       "avg_w": 91,
-      "np_w": 95
+      "np_w": 95,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-04",
+      "start_local": "09:51",
+      "minutes": 60,
       "avg_w": 88,
-      "np_w": 92
+      "np_w": 92,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-07",
+      "start_local": "08:23",
+      "minutes": 60,
       "avg_w": 88,
-      "np_w": 93
+      "np_w": 93,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-08",
+      "start_local": "08:51",
+      "minutes": 60,
       "avg_w": 100,
-      "np_w": 104
+      "np_w": 104,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-15",
+      "start_local": "06:48",
+      "minutes": 60,
       "avg_w": 91,
-      "np_w": 94
+      "np_w": 94,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-22",
+      "start_local": "18:44",
+      "minutes": 60,
+      "avg_w": 70,
+      "np_w": 71,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
     }
   ],
   "running": {
@@ -222,6 +282,16 @@
       "time_of_day": "No clasificado"
     },
     {
+      "date": "2026-11-18",
+      "start_local": "07:41",
+      "minutes": 60,
+      "avg_w": 106,
+      "np_w": 110,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
       "date": "2026-11-22",
       "minutes": 150,
       "avg_w": 71,
@@ -230,6 +300,36 @@
       "category": "Fondo largo",
       "kind": "Fondo ≥2h",
       "time_of_day": "No clasificado"
+    },
+    {
+      "date": "2026-11-25",
+      "start_local": "07:48",
+      "minutes": 60,
+      "avg_w": 94,
+      "np_w": 96,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-11-26",
+      "start_local": "20:03",
+      "minutes": 60,
+      "avg_w": 68,
+      "np_w": 72,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
+    },
+    {
+      "date": "2026-11-27",
+      "start_local": "06:39",
+      "minutes": 60,
+      "avg_w": 89,
+      "np_w": 94,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-11-29",
@@ -242,6 +342,67 @@
       "time_of_day": "No clasificado"
     },
     {
+      "date": "2026-12-01",
+      "start_local": "19:28",
+      "minutes": 60,
+      "avg_w": 85,
+      "np_w": 89,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
+    },
+    {
+      "date": "2026-12-02",
+      "start_local": "07:24",
+      "minutes": 60,
+      "avg_w": 91,
+      "np_w": 95,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-04",
+      "start_local": "09:51",
+      "minutes": 60,
+      "avg_w": 88,
+      "np_w": 92,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-07",
+      "start_local": "08:23",
+      "minutes": 60,
+      "avg_w": 88,
+      "np_w": 93,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-08",
+      "start_local": "08:51",
+      "minutes": 60,
+      "avg_w": 100,
+      "np_w": 104,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-09",
+      "start_local": "07:07",
+      "minutes": 60,
+      "avg_w": 113,
+      "np_w": 123,
+      "cadence": 89,
+      "category": "Calidad",
+      "kind": "Rodillo calidad",
+      "time_of_day": "Mañana"
+    },
+    {
       "date": "2026-12-13",
       "minutes": 150,
       "avg_w": 90,
@@ -250,6 +411,16 @@
       "category": "Fondo largo",
       "kind": "Fondo ≥2h",
       "time_of_day": "No clasificado"
+    },
+    {
+      "date": "2026-12-15",
+      "start_local": "06:48",
+      "minutes": 60,
+      "avg_w": 91,
+      "np_w": 94,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
     },
     {
       "date": "2026-12-20",
@@ -262,120 +433,33 @@
       "time_of_day": "No clasificado"
     },
     {
-      "date": "2026-11-18",
-      "avg_w": 106,
-      "np_w": 110,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-11-25",
-      "avg_w": 94,
-      "np_w": 96,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-11-26",
-      "avg_w": 68,
-      "np_w": 72,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "Nocturno"
-    },
-    {
-      "date": "2026-11-27",
-      "avg_w": 89,
-      "np_w": 94,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-12-01",
-      "avg_w": 85,
-      "np_w": 89,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "Nocturno"
-    },
-    {
-      "date": "2026-12-02",
-      "avg_w": 91,
-      "np_w": 95,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-12-04",
-      "avg_w": 88,
-      "np_w": 92,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-12-07",
-      "avg_w": 88,
-      "np_w": 93,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-12-08",
-      "avg_w": 100,
-      "np_w": 104,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
-      "date": "2026-12-15",
-      "avg_w": 91,
-      "np_w": 94,
-      "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "No verificado"
-    },
-    {
       "date": "2026-12-22",
+      "start_local": "18:44",
       "minutes": 60,
       "avg_w": 70,
       "np_w": 71,
-      "cadence": 85,
       "category": "Rodillo Z2",
-      "kind": "Rodillo ~60 min",
-      "time_of_day": "Nocturno"
-    },
-    {
-      "date": "2026-12-09",
-      "minutes": 60,
-      "avg_w": 113,
-      "np_w": 123,
-      "cadence": 89,
-      "category": "Calidad",
-      "kind": "Rodillo calidad",
-      "time_of_day": "No verificado"
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Noche"
     },
     {
       "date": "2026-12-24",
+      "start_local": "07:46",
       "minutes": 53,
       "avg_w": 92,
       "np_w": 116,
       "cadence": 80,
       "category": "Test FTP",
       "kind": "Test FTP 20 min",
-      "time_of_day": "No verificado"
+      "time_of_day": "Mañana"
     }
   ],
   "cycling_filter_notes": [
-    "El filtro 'Todos los registros' reúne las sesiones de ciclismo con potencia documentada que se han incorporado a esta versión; no equivale al historial completo de Garmin.",
-    "Los fondos largos y los rodillos de una hora son categorías distintas. No deben compararse como si fueran el mismo protocolo.",
-    "Hay tres sesiones Z2 nocturnas identificadas: 26/11, 01/12 y 22/12. Las demás sesiones Z2 de una hora se muestran como horario no verificado; no se etiquetan automáticamente como mañana.",
-    "No hay una serie de commuting suficientemente consolidada en este dashboard. Se incorporará cuando se disponga de registros comparables de ida y vuelta."
-  ]
+    "Historial Garmin disponible en AthleteData: desde 2026-11-12. El comparador contiene las sesiones de ciclismo incorporadas; no equivale al historial deportivo completo de toda la vida.",
+    "Las 11 sesiones llamadas Rodillo z2 60 min tienen hora local de inicio disponible en Garmin.",
+    "Clasificación horaria: mañana = antes de las 12:00; noche = 18:00 o más tarde. Se conservan horas locales de Lima.",
+    "Los fondos largos, rodillos Z2, calidad y test FTP son protocolos distintos; comparar cada categoría por separado.",
+    "Commuting aún no tiene una serie de potencia comparable incorporada."
+  ],
+  "cycling_history_note": "AthleteData/Garmin history currently starts 2026-11-12. Garmin's initial API backfill does not include earlier activities. This is the complete connected Garmin history currently available for this period; not the athlete's full lifetime history."
 }
