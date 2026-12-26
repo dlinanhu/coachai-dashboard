@@ -26,7 +26,7 @@ h1{font-size:29px;line-height:1.1;margin:5px 0 6px;letter-spacing:-1px}.sub{colo
 <div id="app"><section class="card">Cargando el conjunto de datos…</section></div>
 <div class="footer">CoachAI · Athlete Performance Dashboard · v0.2 · Datos agregados</div>
 </main>
-<script>
+<!-- Metodología de insights: athleteProfile/standards/analytics_translator_sports_insights.md. Los cálculos y la presentación dinámica se implementan en este archivo. -->\n<script>
 const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("es-PE",{day:"2-digit",month:"short"});
 function metricValue(x,key,ftp){
  if(key==="if")return x.np_w/ftp;
