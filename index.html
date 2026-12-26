@@ -26,7 +26,7 @@ h1{font-size:29px;line-height:1.1;margin:5px 0 6px;letter-spacing:-1px}.sub{colo
 <div id="app"><section class="card">Cargando el conjunto de datos…</section></div>
 <div class="footer">CoachAI · Athlete Performance Dashboard · v0.2 · Datos agregados</div>
 </main>
-<!-- Metodología de insights: athleteProfile/standards/analytics_translator_sports_insights.md. Los cálculos y la presentación dinámica se implementan en este archivo. -->\n<script>
+<!-- El dashboard prepara un contrato estructurado para el backend de IA. La interpretación visible sigue siendo local hasta conectar la API. -->\n<script>
 const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("es-PE",{day:"2-digit",month:"short"});
 function metricValue(x,key,ftp){
  if(key==="if")return x.np_w/ftp;
@@ -113,7 +113,7 @@ function describeGroup(items,key,ftp,title){
    sportAnalysis='<p class="note"><b>Lectura deportiva:</b> '+(key==='if'?'El IF estima la intensidad relativa al FTP configurado; al cambiar el FTP, cambia el resultado.':'El TSS estimado combina duración e intensidad relativa al FTP y depende de la precisión de ambos.')+' Úsalo para contextualizar la carga, no como prueba aislada de mejora.</p>';
   }
  }
- return '<div class="eyebrow">ANÁLISIS COACHAI · GRUPO SELECCIONADO</div><b style="display:block;margin:4px 0">'+title+' · '+metricInfo[key].label+'</b><div class="note" style="margin:4px 0">Sesiones en filtro: '+items.length+' · Datos válidos: '+n+'</div><p style="font-size:12px;margin:7px 0">'+details+'</p><p style="font-size:12px;margin:7px 0"><b>'+status+'.</b> '+explain+'</p><p style="font-size:12px;margin:7px 0">'+trendLine+'</p>'+sportAnalysis+'<p class="note">'+caveat+'</p>';
+ return '<div class="eyebrow">ANÁLISIS LOCAL · GRUPO SELECCIONADO</div><b style="display:block;margin:4px 0">'+title+' · '+metricInfo[key].label+'</b><div class="note" style="margin:4px 0">Sesiones en filtro: '+items.length+' · Datos válidos: '+n+'</div><p style="font-size:12px;margin:7px 0">'+details+'</p><p style="font-size:12px;margin:7px 0"><b>'+status+'.</b> '+explain+'</p><p style="font-size:12px;margin:7px 0">'+trendLine+'</p>'+sportAnalysis+'<p class="note">'+caveat+'</p>';
 }
 function showPointDetail(item,key,ftp){
  const box=document.getElementById("cyclePointDetail");if(!box)return;
@@ -140,6 +140,50 @@ function cohortMatch(x,choice){
 function dashboardCacheKey(d,choice,key){
  return DASHBOARD_CACHE_PREFIX+JSON.stringify({data:d.updated_at||'unknown',filters:choice,metric:key,ftp:d.overview.ftp_w,analysis:DASHBOARD_ANALYSIS_VERSION,standard:'analytics_translator_sports_insights-v1'});
 }
+// Contrato de entrada para el backend de IA. El prompt y el estándar se cargan en el servidor; nunca se exponen claves API en el navegador.
+const COACHAI_ANALYSIS_CONTRACT_VERSION='1.0';
+const COACHAI_PROMPT_VERSION='p_analisis_dashboard-v1';
+const COACHAI_STANDARD_VERSION='analytics_translator_sports_insights-v1';
+function buildCoachAIAnalysisRequest(d,choice,key,items,title){
+ const ftp=d.overview.ftp_w, valid=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v));
+ const sorted=[...valid].sort((a,b)=>a-b), n=valid.length;
+ const mean=n?valid.reduce((a,b)=>a+b,0)/n:null;
+ const variance=n>1?valid.reduce((s,v)=>s+(v-mean)**2,0)/(n-1):null;
+ const sd=variance==null?null:Math.sqrt(variance);
+ const dates=items.map(x=>x.date).filter(Boolean).sort();
+ const reg=linearRegression(items,key,ftp);
+ return {
+  contract_version:COACHAI_ANALYSIS_CONTRACT_VERSION,
+  dataset:{version:d.updated_at||'unknown',schema_version:d.schema_version||null},
+  filters:{sport:'cycling',session_type:choice,cohort:title,metric:key,metric_label:metricInfo[key].label,ftp_w:ftp},
+  cohort:{name:title,selection_rule:choice,session_count:items.length,session_dates:dates},
+  sessions:items.map(x=>({
+   date:x.date,start_local:x.start_local||null,minutes:x.minutes??null,avg_w:x.avg_w??null,
+   np_w:x.np_w??null,cadence:x.cadence??null,category:x.category||null,
+   kind:x.kind||null,time_of_day:x.time_of_day||null
+  })),
+  statistics:{
+   n_total:items.length,n_valid:n,mean,median:n?(n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2):null,
+   min:n?sorted[0]:null,max:n?sorted[n-1]:null,standard_deviation:sd,
+   coefficient_of_variation_pct:sd!=null&&mean!==0?sd/Math.abs(mean)*100:null,
+   ols:reg?{slope_per_day:reg.slope,slope_per_week:reg.perWeek,estimated_change:reg.change,
+    estimated_change_pct:reg.changePct,r_squared:reg.r2,n:reg.n,period_days:reg.days}:null
+  },
+  data_quality:{
+   missing_selected_metric:items.length-n,
+   missing_cadence:items.filter(x=>x.cadence==null).length,
+   date_start:dates[0]||null,date_end:dates[dates.length-1]||null,
+   notes:(d.cycling_filter_notes||[]).filter(Boolean)
+  },
+  context_secondary:[],
+  prompt_version:COACHAI_PROMPT_VERSION,
+  standard_version:COACHAI_STANDARD_VERSION
+ };
+}
+// Exponemos únicamente el constructor del contrato; la llamada a IA se añadirá cuando exista backend.
+window.CoachAI=window.CoachAI||{};
+window.CoachAI.buildAnalysisRequest=buildCoachAIAnalysisRequest;
+
 function readDashboardCache(k){
  try{const raw=localStorage.getItem(k);if(!raw)return null;const v=JSON.parse(raw);return v&&v.html?v:null;}catch(e){return null;}
 }
@@ -153,7 +197,7 @@ function updateCyclingChart(d){
  const labels={'all':'Todos los registros','fondo_201_230':'Fondo · 2:01–2:30 h','fondo_231_300':'Fondo · 2:31–3:00 h','fondo_301_330':'Fondo · 3:01–3:30 h','fondo_331_400':'Fondo · 3:31–4:00 h','fondo_401_430':'Fondo · 4:01–4:30 h','Z2 morning':'Rodillo Z2 · mañana','Z2 evening':'Rodillo Z2 · noche','Calidad':'Rodillo de calidad','Test FTP':'Test FTP'},info=metricInfo[key],vals=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v)),title=labels[choice];
  const cached=readDashboardCache(cacheKey);
  const cacheStatus=document.getElementById('cycleCacheStatus');
- if(cacheStatus)cacheStatus.textContent=cached?'Análisis recuperado de caché':'Análisis local actualizado';
+ if(cacheStatus)cacheStatus.textContent=cached?'Análisis local recuperado de caché':'Análisis local · API de IA aún no conectada';
  document.getElementById('cycleTitle').textContent=title+' · '+info.label.toLowerCase();document.getElementById('cycleCount').textContent=items.length+' sesiones';
  document.getElementById('cycleAverage').textContent=vals.length?metricText(vals.reduce((a,b)=>a+b,0)/vals.length,key):'—';document.getElementById('cycleRange').textContent=vals.length?metricText(Math.min(...vals),key)+' – '+metricText(Math.max(...vals),key):'—';
  document.getElementById('cycleChart').innerHTML=vals.length>1?lineChart(items,key,title+' '+info.label,key==='np_w'?'#bd8bff':'#42d4f4',ftp):'<p class="note">No hay suficientes datos para trazar el gráfico.</p>';
