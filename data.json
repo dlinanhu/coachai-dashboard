@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0",
+  "dashboard_version": "0.2",
+  "updated_at": "2026-12-25",
+  "source": "athleteProfile — registros privados revisados y depurados",
+  "privacy": "Solo métricas deportivas agregadas. Sin datos médicos, biométricos de recuperación, identificadores ni ubicaciones precisas.",
+  "goals": [
+    {
+      "name": "IRONMAN 70.3 Perú",
+      "date": "2027-04-25",
+      "description": "Hito de evaluación: llegar sano y completar."
+    },
+    {
+      "name": "Ironman Brasil",
+      "date": "2028",
+      "description": "Objetivo de largo plazo; fecha por definir."
+    }
+  ],
+  "overview": {
+    "ftp_w": 134,
+    "ftp_status": "Estimación operativa del test de 20 min del 24/12/2026",
+    "period_days": 30,
+    "total_hours": 25.8,
+    "sessions": 25,
+    "cycling_hours": 18.4,
+    "cycling_sessions": 14,
+    "cycling_km": 447.6,
+    "running_hours": 2.2,
+    "running_sessions": 4,
+    "running_km": 14.9,
+    "strength_hours": 4.9,
+    "strength_sessions_recorded": 6,
+    "swimming_status": "Entrenamiento bajo dirección de entrenadora; métricas aún no consolidadas en el repositorio."
+  },
+  "long_rides": [
+    {
+      "date": "2026-10-25",
+      "minutes": 125,
+      "avg_w": 106,
+      "np_w": 108,
+      "cadence": 85
+    },
+    {
+      "date": "2026-10-31",
+      "minutes": 125,
+      "avg_w": 79,
+      "np_w": 80,
+      "cadence": 83
+    },
+    {
+      "date": "2026-11-08",
+      "minutes": 125,
+      "avg_w": 67,
+      "np_w": 69,
+      "cadence": 81
+    },
+    {
+      "date": "2026-11-15",
+      "minutes": 150,
+      "avg_w": 84,
+      "np_w": 86,
+      "cadence": 82
+    },
+    {
+      "date": "2026-11-22",
+      "minutes": 150,
+      "avg_w": 71,
+      "np_w": 72,
+      "cadence": 82
+    },
+    {
+      "date": "2026-11-29",
+      "minutes": 146.5,
+      "avg_w": 90,
+      "np_w": 93,
+      "cadence": 84
+    },
+    {
+      "date": "2026-12-13",
+      "minutes": 150,
+      "avg_w": 90,
+      "np_w": 92,
+      "cadence": 86
+    },
+    {
+      "date": "2026-12-20",
+      "minutes": 150,
+      "avg_w": 79,
+      "np_w": 82,
+      "cadence": 86
+    }
+  ],
+  "z2_rides_60m": [
+    {
+      "date": "2026-11-18",
+      "avg_w": 106,
+      "np_w": 110
+    },
+    {
+      "date": "2026-11-25",
+      "avg_w": 94,
+      "np_w": 96
+    },
+    {
+      "date": "2026-11-26",
+      "avg_w": 68,
+      "np_w": 72
+    },
+    {
+      "date": "2026-11-27",
+      "avg_w": 89,
+      "np_w": 94
+    },
+    {
+      "date": "2026-12-01",
+      "avg_w": 85,
+      "np_w": 89
+    },
+    {
+      "date": "2026-12-02",
+      "avg_w": 91,
+      "np_w": 95
+    },
+    {
+      "date": "2026-12-04",
+      "avg_w": 88,
+      "np_w": 92
+    },
+    {
+      "date": "2026-12-07",
+      "avg_w": 88,
+      "np_w": 93
+    },
+    {
+      "date": "2026-12-08",
+      "avg_w": 100,
+      "np_w": 104
+    },
+    {
+      "date": "2026-12-15",
+      "avg_w": 91,
+      "np_w": 94
+    }
+  ],
+  "running": {
+    "latest_date": "2026-12-18",
+    "latest_distance_km": 4.741,
+    "latest_duration_min": 42,
+    "format": "10 min calentamiento · 5 × (3 min correr / 3 min caminar) · 5 min vuelta a la calma",
+    "note": "Registro de sesión de retorno estructurada. La web muestra solo datos deportivos; la progresión se decide en el seguimiento privado."
+  },
+  "strength": {
+    "plan_sessions_per_week": 3,
+    "recorded_sessions": [
+      "2026-12-14",
+      "2026-12-19",
+      "2026-12-21"
+    ],
+    "note": "Plan estructurado de tres sesiones semanales; el calendario de cumplimiento requiere registros más completos."
+  },
+  "insights": [
+    {
+      "type": "baseline",
+      "title": "Nuevo punto de referencia de ciclismo",
+      "body": "FTP operativo de 134 W a partir del test del 24 de diciembre. Es una estimación de campo, no una medición de laboratorio."
+    },
+    {
+      "type": "observation",
+      "title": "Los fondos largos muestran variabilidad",
+      "body": "En ocho sesiones de al menos dos horas, la potencia media osciló entre 67 y 106 W. Las dos sesiones recientes de 90 W fueron seguidas por una de 79 W; no hay una mejora lineal demostrada."
+    },
+    {
+      "type": "observation",
+      "title": "La base de una hora es más amplia",
+      "body": "Hay diez sesiones Z2 comparables registradas entre noviembre y diciembre. La potencia media varió entre 68 y 106 W; conviene comparar sesiones con contexto y objetivo similares."
+    },
+    {
+      "type": "data",
+      "title": "La trazabilidad multideportiva puede mejorar",
+      "body": "El repositorio contiene registros consistentes de ciclismo y fuerza, pero todavía no consolida métricas de natación. El seguimiento semanal debe distinguir planificado de realizado."
+    }
+  ]
+}
