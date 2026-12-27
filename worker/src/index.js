@@ -165,7 +165,7 @@ export default {
 
     let upstream;
     try {
-      upstream = await fetch(env.AI_BASE_URL, {
+      const baseUrl = String(env.AI_BASE_URL).replace(/\\/+$/, "");\n      upstream = await fetch(baseUrl + "/chat/completions", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + env.AI_API_KEY,
