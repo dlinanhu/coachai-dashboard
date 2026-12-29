@@ -245,7 +245,7 @@ export default {
     async function requestAnalysis(kind) {
       let upstream;
       try {
-        const baseUrl = String(env.AI_BASE_URL).replace(/\\/+$/, "");
+        const baseUrl = String(env.AI_BASE_URL).replace(/\/+$/, "");
         upstream = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: {
