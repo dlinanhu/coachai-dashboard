@@ -200,7 +200,7 @@ export default {
       prompts = await loadPromptBundle(env);
     } catch (error) {
       const message = String(error?.message || "");
-      const githubStatus = message.match(/GITHUB_HTTP_(\\d{3})/);
+      const githubStatus = message.match(/GITHUB_HTTP_(\d{3})/);
       const diagnostic = !env.PROMPTS_GITHUB_TOKEN
         ? "TOKEN_MISSING"
         : githubStatus
