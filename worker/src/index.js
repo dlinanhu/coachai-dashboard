@@ -290,8 +290,8 @@ export default {
           "=== EVOLUCION_Y_TENDENCIAS ===",
           "[análisis completo de evolución y tendencias]",
           "",
-          "=== PROMPT ÚLTIMA SESIÓN ===",
-          prompts.latest,
+          "=== REGLAS DE ÚLTIMA SESIÓN ===",
+          "Usa la fecha máxima de la cohorte. Compara solo con hasta cinco sesiones anteriores del mismo arreglo; informa fechas, n válido y diferencias cuantificadas. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w. No prescribas cambios de carga a partir de descriptivos.",
           "",
           "=== PROMPT EVOLUCIÓN Y TENDENCIAS ===",
           prompts.analysis,
@@ -300,8 +300,6 @@ export default {
           prompts.daily,
           "",
           "=== ESTÁNDAR METODOLÓGICO ===",
-          prompts.standard,
-          "",
           "ESTÁNDAR METODOLÓGICO ESENCIAL:",
           "1. Aplicar filtros antes de calcular. No ampliar cohortes ni mezclar contexto secundario con la cohorte principal.",
           "2. Informar n total y n válido por métrica. No imputar datos ni interpretar ausencias como cero o estabilidad.",
@@ -339,7 +337,7 @@ export default {
             model: env.AI_MODEL,
             messages: [{ role: "system", content: system }, { role: "user", content: user }],
             temperature: 0.2,
-            max_tokens: 2800
+            max_tokens: 2200
           })
         });
       } catch {
