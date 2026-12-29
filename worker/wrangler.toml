@@ -11,5 +11,7 @@ globs = ["**/*.md"]
 fallthrough = false
 
 [vars]
+AI_BASE_URL = "https://api.groq.com/openai/v1"
+AI_MODEL = "openai/gpt-oss-120b"
 AI_MAX_TOKENS = "1200"
 ALLOWED_ORIGIN = "https://dlinanhu.github.io"
