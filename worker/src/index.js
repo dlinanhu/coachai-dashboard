@@ -274,6 +274,20 @@ export default {
       }, 503, cors);
     }
 
+    const latestSessionDate = payload.sessions.reduce(
+      (latest, session) => String(session.date || "") > latest ? String(session.date || "") : latest,
+      ""
+    );
+    let deepSessionContext = null;
+    try {
+      deepSessionContext = await fetchLatestSessionContext(env.PROMPTS_GITHUB_TOKEN, latestSessionDate);
+    } catch (error) {
+      return json({
+        error: "No se pudo resolver el contexto de la última sesión desde AthleteProfile.",
+        diagnostic: String(error?.message || "GITHUB_CONTEXT_FETCH_ERROR").slice(0, 240)
+      }, 503, cors);
+    }
+
     const cacheKey = await sha256(JSON.stringify({
       contract: payload.contract_version,
       dataset: payload.dataset,
@@ -287,7 +301,7 @@ export default {
       trendPrompt: prompts.analysisSha,
       standard: prompts.standardSha,
       daily: prompts.dailySha,
-      sessionContext: prompts.sessionContextSha,
+      sessionContext: deepSessionContext?.sha || null,
       model: env.AI_MODEL
     }));
 
@@ -347,7 +361,7 @@ export default {
             statistics: payload.statistics,
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || [],
-            deep_session_context: payload.sessions.reduce((latest, x) => String(x.date || "") > latest ? String(x.date || "") : latest, "") === prompts.sessionContext.session.date ? prompts.sessionContext : null
+            deep_session_context: deepSessionContext && deepSessionContext.data?.session?.date === latestSessionDate ? deepSessionContext.data : null
           })
         ].join("\n");
         upstream = await fetch(baseUrl + "/chat/completions", {
@@ -407,7 +421,7 @@ export default {
       trend_prompt_version: prompts.analysisSha,
       standard_version: prompts.standardSha,
       daily_prompt_version: prompts.dailySha,
-      session_context_version: prompts.sessionContextSha
+      session_context_version: deepSessionContext?.sha || null
     };
 
     const cacheRequest = new Request("https://coachai-cache.invalid/" + cacheKey, { method: "GET" });
