@@ -18,7 +18,14 @@ async function fetchPromptFile(token, path) {
       "X-GitHub-Api-Version": "2022-11-28"
     }
   });
-  if (!response.ok) throw new Error("GITHUB_HTTP_" + response.status);
+  if (!response.ok) {
+    let githubMessage = "";
+    try {
+      const errorBody = await response.json();
+      githubMessage = typeof errorBody.message === "string" ? errorBody.message : "";
+    } catch {}
+    throw new Error("GITHUB_HTTP_" + response.status + (githubMessage ? ": " + githubMessage : ""));
+  }
 
   const file = await response.json();
   if (file.type !== "file" || typeof file.content !== "string" || !file.sha) {
@@ -201,6 +208,7 @@ export default {
     } catch (error) {
       const message = String(error?.message || "");
       const githubStatus = message.match(/GITHUB_HTTP_(\d{3})/);
+      const githubDetail = message.match(/GITHUB_HTTP_\\d{3}: (.+)$/)?.[1] || "";
       const diagnostic = !env.PROMPTS_GITHUB_TOKEN
         ? "TOKEN_MISSING"
         : githubStatus
@@ -208,7 +216,8 @@ export default {
           : "GITHUB_FETCH_ERROR";
       return json({
         error: "No se pudieron cargar los prompts centrales desde AthleteProfile. El análisis no se ejecutó.",
-        diagnostic
+        diagnostic,
+        ...(githubDetail ? { detail: githubDetail.slice(0, 240) } : {})
       }, 503, cors);
     }
 
