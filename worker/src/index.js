@@ -208,7 +208,7 @@ export default {
     } catch (error) {
       const message = String(error?.message || "");
       const githubStatus = message.match(/GITHUB_HTTP_(\d{3})/);
-      const githubDetail = message.match(/GITHUB_HTTP_\\d{3}: (.+)$/)?.[1] || "";
+      const githubDetail = message.match(/GITHUB_HTTP_\d{3}: (.+)$/)?.[1] || "";
       const diagnostic = !env.PROMPTS_GITHUB_TOKEN
         ? "TOKEN_MISSING"
         : githubStatus
