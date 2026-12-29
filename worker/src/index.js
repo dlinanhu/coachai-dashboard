@@ -287,7 +287,17 @@ export default {
           prompts.analysis,
           "",
           "=== ESTÁNDAR METODOLÓGICO ===",
-          prompts.standard
+          "ESTÁNDAR METODOLÓGICO ESENCIAL:",
+          "1. Aplicar filtros antes de calcular. No ampliar cohortes ni mezclar contexto secundario con la cohorte principal.",
+          "2. Informar n total y n válido por métrica. No imputar datos ni interpretar ausencias como cero o estabilidad.",
+          "3. Evaluar comparabilidad por objetivo, duración, horario, entorno, estructura, condiciones y fuente cuando estén disponibles. No inventar tolerancias universales.",
+          "4. Describir media/mediana, mínimo/máximo, dispersión y cambios solo cuando sean apropiados y reproducibles.",
+          "5. OLS solo con fechas reales y al menos 5 observaciones válidas; informar pendiente, cambio estimado, R² y n. R² no implica causalidad ni mejora. Con 1–2 observaciones no hay tendencia; con 3–4, solo patrón exploratorio.",
+          "6. Clasificar evidencia prudentemente: datos insuficientes, sin tendencia clara, señal preliminar o tendencia consistente. El n por sí solo nunca confirma una tendencia.",
+          "7. Para ciclismo integrar potencia, NP, FC, cadencia, duración, IF, VI y RPE solo si existen. No inferir deriva, eficiencia ni intensidad sin datos temporales adecuados.",
+          "8. Fondos: bandas exactas de 30 min; 2:30:00 pertenece a 2:01–2:30 y 2:31:00 inicia 2:31–3:00. Analizar evolución dentro y entre bandas sin fusionarlas.",
+          "9. Separar observaciones, cálculos, interpretación y seguimiento. No inventar causas ni recomendaciones clínicas.",
+          "10. Cada análisis debe identificar filtros, periodo, n, hallazgos, nivel de evidencia, limitaciones concretas y qué observar después."
         ].join("\n");
         const user = [
           "Produce ambos análisis solicitados. Para la última sesión, usa la sesión más reciente y hasta cinco sesiones anteriores comparables. Para tendencias, analiza la serie completa y sus estadísticas.",
