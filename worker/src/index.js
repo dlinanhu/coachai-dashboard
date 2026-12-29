@@ -13,17 +13,21 @@ async function fetchPromptFile(token, path) {
   const url = `https://api.github.com/repos/${PROMPT_REPO}/contents/${path}?ref=${PROMPT_REF}`;
   const response = await fetch(url, {
     headers: {
-      "Authorization": "Bearer " + token,
+      "Authorization": "Bearer " + token.trim(),
       "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28"
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CoachAI-Worker"
     }
   });
   if (!response.ok) {
+    const responseText = (await response.text()).slice(0, 500);
     let githubMessage = "";
     try {
-      const errorBody = await response.json();
+      const errorBody = JSON.parse(responseText);
       githubMessage = typeof errorBody.message === "string" ? errorBody.message : "";
-    } catch {}
+    } catch {
+      githubMessage = responseText.replace(/\\s+/g, " ").trim();
+    }
     throw new Error("GITHUB_HTTP_" + response.status + (githubMessage ? ": " + githubMessage : ""));
   }
 
