@@ -235,24 +235,33 @@ function renderMarkdown(markdown){
  return blocks.join('');
 }
 async function runCoachAIAnalysis(){
- const button=document.getElementById('coachAiRun'),status=document.getElementById('coachAiStatus'),result=document.getElementById('coachAiResult');
- if(!button||!status||!result)return;
+ const button=document.getElementById('coachAiRun');
+ const status=document.getElementById('coachAiStatus');
+ const latest=document.getElementById('coachAiLatestResult');
+ const trend=document.getElementById('coachAiTrendResult');
+ if(!button||!status||!latest||!trend)return;
  if(!coachAiTurnstileToken){status.textContent='Completa primero la verificación de seguridad.';return;}
- const payload=window.CoachAI?.currentAnalysisRequest;if(!payload){status.textContent='No hay un conjunto de datos preparado.';return;}
- button.disabled=true;status.textContent='Enviando datos y solicitando análisis a CoachAI…';result.textContent='';
- try{const response=await fetch(COACHAI_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,turnstile_token:coachAiTurnstileToken})});
-  coachAiTurnstileToken=null;try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
+ const payload=window.CoachAI?.currentAnalysisRequest;
+ if(!payload){status.textContent='No hay un conjunto de datos preparado.';return;}
+ button.disabled=true;
+ status.textContent='Enviando datos y solicitando los dos análisis a CoachAI…';
+ latest.hidden=true;trend.hidden=true;latest.innerHTML='';trend.innerHTML='';
+ try{
+  const response=await fetch(COACHAI_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,turnstile_token:coachAiTurnstileToken})});
+  coachAiTurnstileToken=null;
+  try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
   const body=await response.json().catch(()=>({error:'Respuesta no válida del Worker.'}));
-  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
-  const latest=document.getElementById('coachAiLatestResult'),trend=document.getElementById('coachAiTrendResult');
-  latest.hidden=false;trend.hidden=false;
+  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||body.diagnostic||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   latest.innerHTML=renderMarkdown(body.latest_analysis||'No se recibió el análisis de la última sesión.');
   trend.innerHTML=renderMarkdown(body.trend_analysis||'No se recibió el análisis de evolución y tendencias.');
-  result.hidden=true;
+  latest.hidden=false;trend.hidden=false;
   const versions='Última sesión '+(body.latest_prompt_version||'—').slice(0,12)+' · Tendencias '+(body.trend_prompt_version||'—').slice(0,12)+' · Estándar '+(body.standard_version||'—').slice(0,12);
   status.textContent='Dos análisis generados por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE')+' · '+versions;
- }catch(e){status.textContent='No se pudo generar el análisis: '+(e.message||'error desconocido');}
- finally{button.disabled=false;}
+ }catch(e){
+  status.textContent='No se pudo generar el análisis: '+(e.message||'error desconocido');
+ }finally{
+  button.disabled=false;
+ }
 }
 
 // Exponemos únicamente el constructor del contrato; la llamada a IA se añadirá cuando exista backend.
