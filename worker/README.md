@@ -29,14 +29,26 @@ No guardar `AI_API_KEY` en GitHub ni en el navegador.
 
 Se utiliza la Cache API de Cloudflare con una clave SHA-256 que incluye dataset, filtros, cohorte, sesiones, estadísticas, versiones del prompt/estándar y modelo. La respuesta se conserva hasta 30 días en la caché de borde (sujeto a las reglas de Cloudflare Cache API).
 
-## Prompt y estándar
+## Fuente central de prompts
 
-Las copias incluidas en `prompts/` son snapshots versionados de:
+La fuente oficial de prompts y estándares metodológicos es el repositorio privado `dlinanhu/athleteProfile`:
 
-- `athleteProfile/standards/p_analisis_dashboard.md`
-- `athleteProfile/standards/analytics_translator_sports_insights.md`
+- `standards/p_analisis_dashboard.md`
+- `standards/analytics_translator_sports_insights.md`
 
-Cuando cambie la fuente metodológica, actualizar también estas copias y sus versiones.
+El Worker descarga ambos archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir el mensaje enviado al proveedor LLM. No mantiene copias locales de esos prompts. Las huellas SHA de ambos archivos forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
+
+### Acceso seguro a AthleteProfile
+
+Como AthleteProfile es privado, el Worker necesita un token de GitHub con acceso de solo lectura al contenido de ese repositorio. Configurarlo como secreto de Cloudflare Worker:
+
+```bash
+npx wrangler secret put PROMPTS_GITHUB_TOKEN
+```
+
+Usar un fine-grained personal access token limitado al repositorio `athleteProfile`, con permiso **Contents: Read-only**. No guardar el token en GitHub, en este repositorio ni en el navegador.
+
+El Worker mantiene los prompts en memoria durante un máximo de cinco minutos por isolate para reducir llamadas a GitHub. Si no puede obtener los archivos oficiales, falla de forma cerrada y no ejecuta un análisis con copias antiguas.
 
 ## Seguridad y pendientes antes de producción
 

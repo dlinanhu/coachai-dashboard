@@ -1,5 +1,56 @@
-import ANALYSIS_PROMPT from "../prompts/p_analisis_dashboard.md";
-import SPORTS_STANDARD from "../prompts/analytics_translator_sports_insights.md";
+const PROMPT_REPO = "dlinanhu/athleteProfile";
+const PROMPT_REF = "main";
+const PROMPT_PATHS = {
+  analysis: "standards/p_analisis_dashboard.md",
+  standard: "standards/analytics_translator_sports_insights.md"
+};
+
+// Cache local por isolate para evitar consultar GitHub en cada petición.
+let promptBundleCache = null;
+let promptBundleExpiresAt = 0;
+
+async function fetchPromptFile(token, path) {
+  const url = `https://api.github.com/repos/${PROMPT_REPO}/contents/${path}?ref=${PROMPT_REF}`;
+  const response = await fetch(url, {
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    }
+  });
+  if (!response.ok) throw new Error("GitHub prompt fetch failed: " + response.status);
+
+  const file = await response.json();
+  if (file.type !== "file" || typeof file.content !== "string" || !file.sha) {
+    throw new Error("Invalid prompt file response");
+  }
+
+  const binary = atob(file.content.replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const content = new TextDecoder().decode(bytes);
+  if (!content.trim()) throw new Error("Empty prompt file");
+
+  return { content, sha: file.sha };
+}
+
+async function loadPromptBundle(env) {
+  if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
+  if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
+
+  const [analysis, standard] = await Promise.all([
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.analysis),
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard)
+  ]);
+
+  promptBundleCache = {
+    analysis: analysis.content,
+    standard: standard.content,
+    analysisSha: analysis.sha,
+    standardSha: standard.sha
+  };
+  promptBundleExpiresAt = Date.now() + 5 * 60 * 1000;
+  return promptBundleCache;
+}
 
 const corsHeaders = (origin, allowedOrigin) => ({
   ...(origin && origin === allowedOrigin ? { "Access-Control-Allow-Origin": origin } : {}),
@@ -34,10 +85,11 @@ function validatePayload(p) {
   return null;
 }
 
-function buildMessages(payload) {
+function buildMessages(payload, prompts) {
   // Adaptar el contrato del dashboard a los nombres de entrada definidos en el prompt versionado.
   const promptInput = {
     dataset_version: payload.dataset?.version || "unknown",
+    overview: { ftp_w: payload.filters.ftp_w ?? null },
     selected_filters: payload.filters,
     selected_metric: {
       key: payload.filters.metric,
@@ -59,10 +111,10 @@ function buildMessages(payload) {
     "Devuelve únicamente el análisis solicitado en Markdown, sin JSON envolvente.",
     "",
     "=== PROMPT DE ANÁLISIS ===",
-    ANALYSIS_PROMPT,
+    prompts.analysis,
     "",
     "=== ESTÁNDAR METODOLÓGICO ===",
-    SPORTS_STANDARD
+    prompts.standard
   ].join("\n");
 
   const user = [
@@ -143,6 +195,13 @@ export default {
     );
     if (!turnstileValid) return json({ error: "Verificación de seguridad fallida. Inténtalo nuevamente." }, 403, cors);
 
+    let prompts;
+    try {
+      prompts = await loadPromptBundle(env);
+    } catch {
+      return json({ error: "No se pudieron cargar los prompts centrales desde AthleteProfile. El análisis no se ejecutó." }, 503, cors);
+    }
+
     const cacheKey = await sha256(JSON.stringify({
       contract: payload.contract_version,
       dataset: payload.dataset,
@@ -151,8 +210,9 @@ export default {
       sessions: payload.sessions,
       statistics: payload.statistics,
       data_quality: payload.data_quality,
-      prompt: payload.prompt_version,
-      standard: payload.standard_version,
+      context_secondary: payload.context_secondary || [],
+      prompt: prompts.analysisSha,
+      standard: prompts.standardSha,
       model: env.AI_MODEL
     }));
 
@@ -174,7 +234,7 @@ upstream = await fetch(baseUrl + "/chat/completions", {
         },
         body: JSON.stringify({
           model: env.AI_MODEL,
-          messages: buildMessages(payload),
+          messages: buildMessages(payload, prompts),
           temperature: 0.2,
           max_tokens: Number(env.AI_MAX_TOKENS || 1200)
         })
@@ -207,8 +267,8 @@ upstream = await fetch(baseUrl + "/chat/completions", {
       model: env.AI_MODEL,
       filters: payload.filters,
       dataset_version: payload.dataset?.version || "unknown",
-      prompt_version: payload.prompt_version,
-      standard_version: payload.standard_version
+      prompt_version: prompts.analysisSha,
+      standard_version: prompts.standardSha
     };
 
     const cacheRequest = new Request("https://coachai-cache.invalid/" + cacheKey, { method: "GET" });
