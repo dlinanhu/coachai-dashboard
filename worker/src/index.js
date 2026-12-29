@@ -313,7 +313,7 @@ export default {
             model: env.AI_MODEL,
             messages: [{ role: "system", content: system }, { role: "user", content: user }],
             temperature: 0.2,
-            max_tokens: 2400
+            max_tokens: 1800
           })
         });
       } catch {
