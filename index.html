@@ -243,8 +243,14 @@ async function runCoachAIAnalysis(){
  try{const response=await fetch(COACHAI_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,turnstile_token:coachAiTurnstileToken})});
   coachAiTurnstileToken=null;try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
   const body=await response.json().catch(()=>({error:'Respuesta no válida del Worker.'}));
-  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.diagnostic?'Diagnóstico '+body.diagnostic:null,body.provider_status?'HTTP proveedor '+body.provider_status:null,body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
-  result.hidden=false;result.innerHTML=renderMarkdown(body.analysis||'El modelo no devolvió un análisis.');const versions=[body.prompt_version?'Prompt '+body.prompt_version.slice(0,12):null,body.standard_version?'Estándar '+body.standard_version.slice(0,12):null].filter(Boolean).join(' · ');const meta=document.createElement('div');meta.className='ai-meta';meta.textContent='Versiones SHA · '+(versions||'No informadas');result.appendChild(meta);status.textContent='Análisis generado por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE');
+  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
+  const latest=document.getElementById('coachAiLatestResult'),trend=document.getElementById('coachAiTrendResult');
+  latest.hidden=false;trend.hidden=false;
+  latest.innerHTML=renderMarkdown(body.latest_analysis||'No se recibió el análisis de la última sesión.');
+  trend.innerHTML=renderMarkdown(body.trend_analysis||'No se recibió el análisis de evolución y tendencias.');
+  result.hidden=true;
+  const versions='Última sesión '+(body.latest_prompt_version||'—').slice(0,12)+' · Tendencias '+(body.trend_prompt_version||'—').slice(0,12)+' · Estándar '+(body.standard_version||'—').slice(0,12);
+  status.textContent='Dos análisis generados por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE')+' · '+versions;
  }catch(e){status.textContent='No se pudo generar el análisis: '+(e.message||'error desconocido');}
  finally{button.disabled=false;}
 }
@@ -268,7 +274,7 @@ function updateCyclingChart(d){
  window.CoachAI.currentAnalysisRequest=buildCoachAIAnalysisRequest(d,choice,key,items,title);
  const cached=readDashboardCache(cacheKey);
  const cacheStatus=document.getElementById('cycleCacheStatus');
- if(cacheStatus)cacheStatus.textContent=cached?'Análisis local recuperado de caché':'Análisis local · API de IA aún no conectada';
+ if(cacheStatus)cacheStatus.textContent='Filtros activos: '+title+' · '+info.label+'. Genera los dos análisis para esta selección.';
  document.getElementById('cycleTitle').textContent=title+' · '+info.label.toLowerCase();document.getElementById('cycleCount').textContent=items.length+' sesiones';
  document.getElementById('cycleAverage').textContent=vals.length?metricText(vals.reduce((a,b)=>a+b,0)/vals.length,key):'—';document.getElementById('cycleRange').textContent=vals.length?metricText(Math.min(...vals),key)+' – '+metricText(Math.max(...vals),key):'—';
  document.getElementById('cycleChart').innerHTML=vals.length>1?lineChart(items,key,title+' '+info.label,key==='np_w'?'#bd8bff':'#42d4f4',ftp):'<p class="note">No hay suficientes datos para trazar el gráfico.</p>';
