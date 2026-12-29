@@ -207,7 +207,7 @@ async function runCoachAIAnalysis(){
  try{const response=await fetch(COACHAI_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,turnstile_token:coachAiTurnstileToken})});
   coachAiTurnstileToken=null;try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
   const body=await response.json().catch(()=>({error:'Respuesta no válida del Worker.'}));
-  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.provider_status?'HTTP proveedor '+body.provider_status:null,body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
+  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.diagnostic?'Diagnóstico '+body.diagnostic:null,body.provider_status?'HTTP proveedor '+body.provider_status:null,body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   result.hidden=false;result.textContent=body.analysis||'El modelo no devolvió un análisis.';status.textContent='Análisis generado por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE');
  }catch(e){status.textContent='No se pudo generar el análisis: '+(e.message||'error desconocido');}
  finally{button.disabled=false;}
