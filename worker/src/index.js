@@ -18,7 +18,7 @@ async function fetchPromptFile(token, path) {
       "X-GitHub-Api-Version": "2022-11-28"
     }
   });
-  if (!response.ok) throw new Error("GitHub prompt fetch failed: " + response.status);
+  if (!response.ok) throw new Error("GITHUB_HTTP_" + response.status);
 
   const file = await response.json();
   if (file.type !== "file" || typeof file.content !== "string" || !file.sha) {
@@ -198,8 +198,18 @@ export default {
     let prompts;
     try {
       prompts = await loadPromptBundle(env);
-    } catch {
-      return json({ error: "No se pudieron cargar los prompts centrales desde AthleteProfile. El análisis no se ejecutó." }, 503, cors);
+    } catch (error) {
+      const message = String(error?.message || "");
+      const githubStatus = message.match(/GITHUB_HTTP_(\\d{3})/);
+      const diagnostic = !env.PROMPTS_GITHUB_TOKEN
+        ? "TOKEN_MISSING"
+        : githubStatus
+          ? "GITHUB_HTTP_" + githubStatus[1]
+          : "GITHUB_FETCH_ERROR";
+      return json({
+        error: "No se pudieron cargar los prompts centrales desde AthleteProfile. El análisis no se ejecutó.",
+        diagnostic
+      }, 503, cors);
     }
 
     const cacheKey = await sha256(JSON.stringify({
