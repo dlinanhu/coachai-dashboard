@@ -2,6 +2,7 @@ const PROMPT_REPO = "dlinanhu/athleteProfile";
 const PROMPT_REF = "main";
 const PROMPT_PATHS = {
   analysis: "standards/p_analisis_dashboard.md",
+  latest: "standards/p_analisis_ultima_sesion.md",
   standard: "standards/analytics_translator_sports_insights.md"
 };
 
@@ -48,15 +49,18 @@ async function loadPromptBundle(env) {
   if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
   if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
 
-  const [analysis, standard] = await Promise.all([
+  const [analysis, latest, standard] = await Promise.all([
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.analysis),
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.latest),
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard)
   ]);
 
   promptBundleCache = {
     analysis: analysis.content,
+    latest: latest.content,
     standard: standard.content,
     analysisSha: analysis.sha,
+    latestSha: latest.sha,
     standardSha: standard.sha
   };
   promptBundleExpiresAt = Date.now() + 5 * 60 * 1000;
@@ -96,9 +100,11 @@ function validatePayload(p) {
   return null;
 }
 
-function buildMessages(payload, prompts) {
-  // Adaptar el contrato del dashboard a los nombres de entrada definidos en el prompt versionado.
-  const promptInput = {
+function buildMessages(payload, prompts, kind) {
+  const sessions = [...payload.sessions].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const latestSession = sessions[sessions.length - 1] || null;
+  const previousComparable = sessions.slice(0, -1).slice(-5).reverse();
+  const common = {
     dataset_version: payload.dataset?.version || "unknown",
     overview: { ftp_w: payload.filters.ftp_w ?? null },
     selected_filters: payload.filters,
@@ -108,12 +114,25 @@ function buildMessages(payload, prompts) {
       ftp_w: payload.filters.ftp_w
     },
     cohort_definition: payload.cohort,
-    sessions: payload.sessions,
+    sessions,
     computed_statistics: payload.statistics,
     data_quality_notes: payload.data_quality,
     comparison_context: payload.context_secondary || []
   };
-
+  const promptInput = kind === "latest"
+    ? {
+        dataset_version: common.dataset_version,
+        overview: common.overview,
+        selected_filters: common.selected_filters,
+        selected_metric: common.selected_metric,
+        cohort_definition: common.cohort_definition,
+        latest_session: latestSession,
+        previous_comparable_sessions: previousComparable,
+        series_context: common.computed_statistics,
+        data_quality_notes: common.data_quality_notes
+      }
+    : common;
+  const selectedPrompt = kind === "latest" ? prompts.latest : prompts.analysis;
   const system = [
     "Eres CoachAI, Analytics Translator especializado en deporte.",
     "Sigue estrictamente el prompt de análisis y el estándar metodológico incluidos abajo.",
@@ -122,20 +141,19 @@ function buildMessages(payload, prompts) {
     "Devuelve únicamente el análisis solicitado en Markdown, sin JSON envolvente.",
     "",
     "=== PROMPT DE ANÁLISIS ===",
-    prompts.analysis,
+    selectedPrompt,
     "",
     "=== ESTÁNDAR METODOLÓGICO ===",
     prompts.standard
   ].join("\n");
-
   const user = [
-    "Analiza el siguiente conjunto de datos del dashboard.",
-    "Respeta los filtros exactamente como están definidos. La selección de sesiones y los cálculos fueron preparados por el motor del dashboard.",
-    "Si detectas que los datos entregados no permiten una conclusión, dilo claramente. No supongas datos que no aparecen.",
+    kind === "latest"
+      ? "Analiza la sesión más reciente de la serie seleccionada y utiliza solo las sesiones anteriores entregadas como contexto comparable."
+      : "Analiza la evolución y tendencias de la serie seleccionada. Respeta exactamente los filtros y cálculos entregados.",
+    "Si los datos no permiten una conclusión, dilo claramente. No supongas datos que no aparecen.",
     "",
     JSON.stringify(promptInput)
   ].join("\n");
-
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
 
@@ -234,7 +252,8 @@ export default {
       statistics: payload.statistics,
       data_quality: payload.data_quality,
       context_secondary: payload.context_secondary || [],
-      prompt: prompts.analysisSha,
+      latestSessionPrompt: prompts.latestSha,
+      trendPrompt: prompts.analysisSha,
       standard: prompts.standardSha,
       model: env.AI_MODEL
     }));
@@ -246,51 +265,58 @@ export default {
       return json({ ...body, cache: "hit" }, 200, cors);
     }
 
-    let upstream;
+    async function requestAnalysis(kind) {
+      let upstream;
+      try {
+        const baseUrl = String(env.AI_BASE_URL).replace(/\/+$/, "");
+        upstream = await fetch(baseUrl + "/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.AI_API_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: env.AI_MODEL,
+            messages: buildMessages(payload, prompts, kind),
+            temperature: 0.2,
+            max_tokens: Number(env.AI_MAX_TOKENS || 1200)
+          })
+        });
+      } catch {
+        throw new Error("No se pudo conectar con el proveedor de IA.");
+      }
+      if (!upstream.ok) {
+        const detail = (await upstream.text()).slice(0, 500);
+        throw new Error("El proveedor de IA devolvió HTTP " + upstream.status + ": " + detail);
+      }
+      const result = await upstream.json().catch(() => null);
+      const analysis = result?.choices?.[0]?.message?.content;
+      if (typeof analysis !== "string" || !analysis.trim()) {
+        throw new Error("El proveedor no devolvió contenido para el análisis " + kind + ".");
+      }
+      return analysis.trim();
+    }
+
+    let latestAnalysis, trendAnalysis;
     try {
-      const baseUrl = String(env.AI_BASE_URL).replace(/\/+$/, "");
-upstream = await fetch(baseUrl + "/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.AI_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: env.AI_MODEL,
-          messages: buildMessages(payload, prompts),
-          temperature: 0.2,
-          max_tokens: Number(env.AI_MAX_TOKENS || 1200)
-        })
-      });
-    } catch {
-      return json({ error: "No se pudo conectar con el proveedor de IA." }, 502, cors);
-    }
-
-    if (!upstream.ok) {
-      const detail = (await upstream.text()).slice(0, 500);
-      return json({ error: "El proveedor de IA devolvió un error.", provider_status: upstream.status, detail }, 502, cors);
-    }
-
-    let result;
-    try {
-      result = await upstream.json();
-    } catch {
-      return json({ error: "El proveedor devolvió una respuesta no válida." }, 502, cors);
-    }
-
-    const analysis = result?.choices?.[0]?.message?.content;
-    if (typeof analysis !== "string" || !analysis.trim()) {
-      return json({ error: "El proveedor no devolvió contenido de análisis." }, 502, cors);
+      [latestAnalysis, trendAnalysis] = await Promise.all([
+        requestAnalysis("latest"),
+        requestAnalysis("trend")
+      ]);
+    } catch (error) {
+      return json({ error: String(error?.message || "No se pudieron generar ambos análisis.") }, 502, cors);
     }
 
     const responseBody = {
-      analysis: analysis.trim(),
+      latest_analysis: latestAnalysis,
+      trend_analysis: trendAnalysis,
       cache: "miss",
       generated_at: new Date().toISOString(),
       model: env.AI_MODEL,
       filters: payload.filters,
       dataset_version: payload.dataset?.version || "unknown",
-      prompt_version: prompts.analysisSha,
+      latest_prompt_version: prompts.latestSha,
+      trend_prompt_version: prompts.analysisSha,
       standard_version: prompts.standardSha
     };
 

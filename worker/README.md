@@ -1,10 +1,10 @@
 # CoachAI Analysis API
 
-Backend serverless para ejecutar el prompt de análisis deportivo desde el dashboard.
+Backend serverless para ejecutar dos análisis deportivos independientes desde el dashboard: última sesión y evolución/tendencias.
 
 ## Estado
 
-Código preparado; todavía no desplegado ni conectado al dashboard. No hay claves API en este repositorio.
+El dashboard consume este Worker para generar ambos análisis. Los tres prompts se leen desde `dlinanhu/athleteProfile`; no se mantienen copias locales.
 
 ## Proveedor
 
@@ -33,10 +33,11 @@ Se utiliza la Cache API de Cloudflare con una clave SHA-256 que incluye dataset,
 
 La fuente oficial de prompts y estándares metodológicos es el repositorio privado `dlinanhu/athleteProfile`:
 
+- `standards/p_analisis_ultima_sesion.md`
 - `standards/p_analisis_dashboard.md`
 - `standards/analytics_translator_sports_insights.md`
 
-El Worker descarga ambos archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir el mensaje enviado al proveedor LLM. No mantiene copias locales de esos prompts. Las huellas SHA de ambos archivos forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
+El Worker descarga los tres archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir el mensaje enviado al proveedor LLM. No mantiene copias locales de esos prompts. Las huellas SHA de los tres archivos forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
 
 ### Acceso seguro a AthleteProfile
 
@@ -55,6 +56,6 @@ El Worker mantiene los prompts en memoria durante un máximo de cinco minutos po
 - El Worker exige el origen exacto configurado en `ALLOWED_ORIGIN`; no acepta comodines ni solicitudes sin origen.
 - Valida Cloudflare Turnstile en el servidor antes de acceder a la caché o al proveedor de IA.
 - CORS no sustituye Turnstile ni limita por sí solo el abuso.
-- Sigue pendiente integrar el widget Turnstile en el dashboard y configurar `TURNSTILE_SECRET` como secreto del Worker.
+- El dashboard integra el widget Turnstile; el Worker valida el token con `TURNSTILE_SECRET`.
 - Configurar límites de gasto y alertas en el proveedor de IA antes de habilitar el servicio públicamente.
 - Aplicar una política de rate limiting en Cloudflare antes de producción para limitar solicitudes repetidas desde un mismo origen/IP.
