@@ -207,8 +207,14 @@ async function runCoachAIAnalysis(){
  try{const response=await fetch(COACHAI_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,turnstile_token:coachAiTurnstileToken})});
   coachAiTurnstileToken=null;try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
   const body=await response.json().catch(()=>({error:'Respuesta no válida del Worker.'}));
-  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.provider_status?'HTTP proveedor '+body.provider_status:null,body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
-  result.hidden=false;result.textContent=body.analysis||'El modelo no devolvió un análisis.';status.textContent='Análisis generado por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE');
+  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
+  const latest=document.getElementById('coachAiLatestResult'),trend=document.getElementById('coachAiTrendResult');
+  latest.hidden=false;trend.hidden=false;
+  latest.textContent=body.latest_analysis||'No se recibió el análisis de la última sesión.';
+  trend.textContent=body.trend_analysis||'No se recibió el análisis de evolución y tendencias.';
+  result.hidden=true;
+  const versions='Última sesión '+(body.latest_prompt_version||'—').slice(0,12)+' · Tendencias '+(body.trend_prompt_version||'—').slice(0,12)+' · Estándar '+(body.standard_version||'—').slice(0,12);
+  status.textContent='Dos análisis generados por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE')+' · '+versions;
  }catch(e){status.textContent='No se pudo generar el análisis: '+(e.message||'error desconocido');}
  finally{button.disabled=false;}
 }
@@ -228,20 +234,22 @@ function updateCyclingChart(d){
  const choice=f.value,key=m.value,ftp=d.overview.ftp_w,cacheKey=dashboardCacheKey(d,choice,key);
  let items=d.cycling_sessions.filter(x=>cohortMatch(x,choice)).sort((x,y)=>x.date.localeCompare(y.date));
  const labels={'all':'Todos los registros','fondo_201_230':'Fondo · 2:01–2:30 h','fondo_231_300':'Fondo · 2:31–3:00 h','Z2 morning':'Rodillo Z2 · mañana','Z2 evening':'Rodillo Z2 · noche','Calidad':'Rodillo de calidad','Test FTP':'Test FTP'},info=metricInfo[key],vals=items.map(x=>metricValue(x,key,ftp)).filter(v=>v!=null&&Number.isFinite(v)),title=labels[choice];
- // Se prepara el payload estructurado para la futura llamada al backend en cada cambio de filtro.
+ // Se prepara el contrato estructurado para ambos análisis del backend.
  window.CoachAI.currentAnalysisRequest=buildCoachAIAnalysisRequest(d,choice,key,items,title);
  const cached=readDashboardCache(cacheKey);
  const cacheStatus=document.getElementById('cycleCacheStatus');
- if(cacheStatus)cacheStatus.textContent=cached?'Análisis local recuperado de caché':'Análisis local · API de IA aún no conectada';
+ if(cacheStatus)cacheStatus.textContent='Filtros activos: '+title+' · '+info.label+'. Genera los dos análisis para esta selección.';
  document.getElementById('cycleTitle').textContent=title+' · '+info.label.toLowerCase();document.getElementById('cycleCount').textContent=items.length+' sesiones';
  document.getElementById('cycleAverage').textContent=vals.length?metricText(vals.reduce((a,b)=>a+b,0)/vals.length,key):'—';document.getElementById('cycleRange').textContent=vals.length?metricText(Math.min(...vals),key)+' – '+metricText(Math.max(...vals),key):'—';
  document.getElementById('cycleChart').innerHTML=vals.length>1?lineChart(items,key,title+' '+info.label,key==='np_w'?'#bd8bff':'#42d4f4',ftp):'<p class="note">No hay suficientes datos para trazar el gráfico.</p>';
  const detail=document.getElementById('cyclePointDetail');detail.style.display='none';detail.innerHTML='Toca un punto para ver el detalle de esa sesión.';
  document.querySelectorAll('#cycleChart circle[data-point]').forEach(dot=>{const show=()=>{const item=items[Number(dot.getAttribute('data-point'))];if(item)showPointDetail(item,key,ftp)};dot.addEventListener('click',show);dot.addEventListener('pointerenter',show)});
  const notes={'all':'Vista de inventario: reúne fondos, rodillos Z2, calidad y test FTP. No comparar directamente protocolos distintos.','fondo_201_230':'Fondos de 2:01 a 2:30 h inclusive. Las sesiones de 2:30:00 permanecen en esta banda.','fondo_231_300':'Fondos mayores de 2:30 h y hasta 3:00 h inclusive.','fondo_301_330':'Fondos mayores de 3:00 h y hasta 3:30 h inclusive.','fondo_331_400':'Fondos mayores de 3:30 h y hasta 4:00 h inclusive.','fondo_401_430':'Fondos mayores de 4:00 h y hasta 4:30 h inclusive.','Z2 morning':'Sesiones Z2 de rodillo en horario de mañana.','Z2 evening':'Sesiones Z2 de rodillo en horario de noche.','Calidad':'Sesiones de calidad. La clasificación por estímulo específico requiere que el dato esté documentado.','Test FTP':'Prueba específica; comparar solo con protocolos equivalentes.'};document.getElementById('cycleNote').textContent=notes[choice]||'Grupo de sesiones seleccionado.';
- const analysisHtml=cached?cached.html:describeGroup(items,key,ftp,title);
- if(!cached)writeDashboardCache(cacheKey,analysisHtml);
- document.getElementById('cycleInsights').innerHTML=analysisHtml;
+ document.getElementById('coachAiLatestResult').hidden=true;
+ document.getElementById('coachAiTrendResult').hidden=true;
+ document.getElementById('coachAiLatestResult').textContent='';
+ document.getElementById('coachAiTrendResult').textContent='';
+ document.getElementById('coachAiStatus').textContent='Filtros actualizados. Verifica Turnstile y genera los dos análisis.';
 }
 async function init(){
  try{
@@ -274,7 +282,7 @@ async function init(){
  '<div class="split"><div><div class="eyebrow">FTP de trabajo</div><div class="big">'+o.ftp_w+' <span class="unit">W</span></div><p class="note">'+o.ftp_status+'.</p></div><div><div class="eyebrow">Sesiones con potencia</div><div class="big">'+d.cycling_sessions.length+'</div><p class="note">Registros incorporados al comparador.</p></div></div>'+
  '<div class="grid2" style="margin-top:12px"><label class="stat"><small>Tipo de sesión</small><select id="cycleFilter" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="all">Todos los registros</option><option value="fondo_201_230">Fondo · 2:01–2:30 h</option><option value="fondo_231_300">Fondo · 2:31–3:00 h</option><option value="Z2 morning">Rodillo Z2 · mañana</option><option value="Z2 evening">Rodillo Z2 · noche</option><option value="Calidad">Rodillo de calidad</option><option value="Test FTP">Test FTP</option></select></label>'+
  '<label class="stat"><small>Métrica</small><select id="cycleMetric" style="display:block;width:100%;margin-top:7px;background:#14263a;color:#f3f7fc;border:1px solid #38516a;border-radius:8px;padding:10px;font-size:12px"><option value="avg_w">Potencia media</option><option value="np_w">Potencia normalizada (NP)</option><option value="minutes">Duración</option><option value="cadence">Cadencia media</option><option value="if">Factor de intensidad (IF)</option><option value="tss">TSS estimado</option><option value="vi">Variabilidad (VI)</option></select></label></div>'+
- '<div class="mini"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="cycleTitle" style="font-size:12px">Todos los registros</b><span class="pill" id="cycleCount">20 sesiones</span></div><div id="cycleChart"></div><div id="cycleInsights" class="stat" style="margin-top:10px" aria-live="polite"></div><div class="ai-controls"><div id="coachAiTurnstile"></div><button type="button" id="coachAiRun" class="ai-button">Generar análisis con CoachAI</button><div id="coachAiStatus" class="ai-status" aria-live="polite">Verifica que eres una persona para habilitar el análisis.</div><div id="coachAiResult" class="ai-result" aria-live="polite" hidden></div></div><div id="cycleCacheStatus" class="note" style="margin:5px 0 0" aria-live="polite">Análisis local</div><div id="cyclePointDetail" class="stat" style="display:none;margin-top:8px" aria-live="polite">Toca un punto para ver el detalle de esa sesión.</div><div class="grid2" style="margin-top:10px"><div class="stat"><small>Promedio del filtro</small><strong id="cycleAverage">—</strong></div><div class="stat"><small>Rango</small><strong id="cycleRange">—</strong></div></div></div>'+
+ '<div class="mini"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="cycleTitle" style="font-size:12px">Todos los registros</b><span class="pill" id="cycleCount">20 sesiones</span></div><div id="cycleChart"></div><div class="ai-controls"><div id="coachAiTurnstile"></div><button type="button" id="coachAiRun" class="ai-button">Generar los dos análisis con CoachAI</button><div id="coachAiStatus" class="ai-status" aria-live="polite">Verifica que eres una persona para habilitar los análisis.</div></div><div class="stat" style="margin-top:10px"><b>1. Análisis de la última sesión</b><div id="coachAiLatestResult" class="ai-result" aria-live="polite" hidden></div></div><div class="stat" style="margin-top:10px"><b>2. Evolución y tendencias</b><div id="coachAiTrendResult" class="ai-result" aria-live="polite" hidden></div></div><div id="coachAiResult" hidden></div><div id="cycleCacheStatus" class="note" style="margin:5px 0 0" aria-live="polite">Los análisis se generan con los filtros seleccionados.</div><div id="cyclePointDetail" class="stat" style="display:none;margin-top:8px" aria-live="polite">Toca un punto para ver el detalle de esa sesión.</div><div class="grid2" style="margin-top:10px"><div class="stat"><small>Promedio del filtro</small><strong id="cycleAverage">—</strong></div><div class="stat"><small>Rango</small><strong id="cycleRange">—</strong></div></div></div>'+
  '<p class="note" id="cycleNote">Selecciona una categoría para comparar sesiones con objetivos y duraciones similares. La vista general mezcla protocolos diferentes y sirve como inventario, no como comparación fisiológica directa.</p>'+
   '<p class="note">IF, TSS y VI son indicadores calculados. IF y TSS usan el FTP operativo actual de 134 W; deben interpretarse como estimaciones. La cadencia solo aparece en sesiones que tienen ese dato registrado.</p>'+
  '<div class="notice">Hora local verificada para las 11 sesiones Z2: 8 de mañana y 3 de noche. El commuting aún no tiene una serie de potencia comparable consolidada.</div></section>'+
