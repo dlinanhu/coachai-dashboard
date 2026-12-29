@@ -326,7 +326,7 @@ export default {
             statistics: payload.statistics,
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || [],
-            deep_session_context: payload.sessions.some(x => x.date === prompts.sessionContext.session.date) ? prompts.sessionContext : null
+            deep_session_context: payload.sessions.reduce((latest, x) => String(x.date || "") > latest ? String(x.date || "") : latest, "") === prompts.sessionContext.session.date ? prompts.sessionContext : null
           })
         ].join("\n");
         upstream = await fetch(baseUrl + "/chat/completions", {
