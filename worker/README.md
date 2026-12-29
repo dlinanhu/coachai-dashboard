@@ -1,6 +1,6 @@
 # CoachAI Analysis API
 
-Backend serverless para ejecutar el prompt de análisis deportivo desde el dashboard.
+Backend serverless para ejecutar dos análisis deportivos independientes desde el dashboard: última sesión y evolución/tendencias.
 
 ## Estado
 
@@ -33,10 +33,11 @@ Se utiliza la Cache API de Cloudflare con una clave SHA-256 que incluye dataset,
 
 La fuente oficial de prompts y estándares metodológicos es el repositorio privado `dlinanhu/athleteProfile`:
 
+- `standards/p_analisis_ultima_sesion.md`
 - `standards/p_analisis_dashboard.md`
 - `standards/analytics_translator_sports_insights.md`
 
-El Worker descarga ambos archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir el mensaje enviado al proveedor LLM. No mantiene copias locales de esos prompts. Las huellas SHA de ambos archivos forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
+El Worker descarga los tres archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir dos solicitudes independientes al proveedor LLM: análisis de la última sesión y análisis de evolución/tendencias. No mantiene copias locales de esos prompts. Las tres huellas SHA forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
 
 ### Acceso seguro a AthleteProfile
 
