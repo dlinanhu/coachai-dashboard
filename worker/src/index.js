@@ -3,7 +3,9 @@ const PROMPT_REF = "main";
 const PROMPT_PATHS = {
   analysis: "standards/p_analisis_dashboard.md",
   latest: "standards/p_analisis_ultima_sesion.md",
-  standard: "standards/analytics_translator_sports_insights.md"
+  standard: "standards/analytics_translator_sports_insights.md",
+  daily: "standards/p_analisis_del_dia.md",
+  sessionContext: "Activities/bicicleta/20261226_coachai_analysis_context.json"
 };
 
 // Cache local por isolate para evitar consultar GitHub en cada petición.
@@ -49,16 +51,22 @@ async function loadPromptBundle(env) {
   if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
   if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
 
-  const [analysis, latest, standard] = await Promise.all([
+  const [analysis, latest, standard, daily, sessionContext] = await Promise.all([
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.analysis),
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.latest),
-    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard)
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard),
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.daily),
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.sessionContext)
   ]);
 
   promptBundleCache = {
     analysis: analysis.content,
     latest: latest.content,
     standard: standard.content,
+    daily: daily.content,
+    sessionContext: JSON.parse(sessionContext.content),
+    dailySha: daily.sha,
+    sessionContextSha: sessionContext.sha,
     analysisSha: analysis.sha,
     latestSha: latest.sha,
     standardSha: standard.sha
@@ -286,7 +294,12 @@ export default {
           "=== PROMPT EVOLUCIÓN Y TENDENCIAS ===",
           prompts.analysis,
           "",
+          "=== PROMPT DE ANÁLISIS PROFUNDO DE SESIÓN ===",
+          prompts.daily,
+          "",
           "=== ESTÁNDAR METODOLÓGICO ===",
+          prompts.standard,
+          "",
           "ESTÁNDAR METODOLÓGICO ESENCIAL:",
           "1. Aplicar filtros antes de calcular. No ampliar cohortes ni mezclar contexto secundario con la cohorte principal.",
           "2. Informar n total y n válido por métrica. No imputar datos ni interpretar ausencias como cero o estabilidad.",
@@ -323,7 +336,7 @@ export default {
             model: env.AI_MODEL,
             messages: [{ role: "system", content: system }, { role: "user", content: user }],
             temperature: 0.2,
-            max_tokens: 1800
+            max_tokens: 2800
           })
         });
       } catch {
@@ -368,7 +381,9 @@ export default {
       dataset_version: payload.dataset?.version || "unknown",
       latest_prompt_version: prompts.latestSha,
       trend_prompt_version: prompts.analysisSha,
-      standard_version: prompts.standardSha
+      standard_version: prompts.standardSha,
+      daily_prompt_version: prompts.dailySha,
+      session_context_version: prompts.sessionContextSha
     };
 
     const cacheRequest = new Request("https://coachai-cache.invalid/" + cacheKey, { method: "GET" });
