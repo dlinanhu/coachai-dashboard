@@ -25,7 +25,7 @@ async function fetchPromptFile(token, path) {
     throw new Error("Invalid prompt file response");
   }
 
-  const binary = atob(file.content.replace(/\\s/g, ""));
+  const binary = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
   const content = new TextDecoder().decode(bytes);
   if (!content.trim()) throw new Error("Empty prompt file");
@@ -89,6 +89,7 @@ function buildMessages(payload, prompts) {
   // Adaptar el contrato del dashboard a los nombres de entrada definidos en el prompt versionado.
   const promptInput = {
     dataset_version: payload.dataset?.version || "unknown",
+    overview: { ftp_w: payload.filters.ftp_w ?? null },
     selected_filters: payload.filters,
     selected_metric: {
       key: payload.filters.metric,
