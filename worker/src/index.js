@@ -268,7 +268,7 @@ export default {
       async function requestBothAnalyses() {
       let upstream;
       try {
-        const baseUrl = String(env.AI_BASE_URL).replace(/\\/+$/, "");
+        const baseUrl = String(env.AI_BASE_URL).replace(/\/+$/, "");
         const system = [
           "Eres CoachAI, Analytics Translator especializado en deporte.",
           "Genera dos análisis independientes del mismo conjunto de datos: primero la última sesión y después la evolución y tendencias.",
@@ -288,7 +288,7 @@ export default {
           "",
           "=== ESTÁNDAR METODOLÓGICO ===",
           prompts.standard
-        ].join("\\n");
+        ].join("\n");
         const user = [
           "Produce ambos análisis solicitados. Para la última sesión, usa la sesión más reciente y hasta cinco sesiones anteriores comparables. Para tendencias, analiza la serie completa y sus estadísticas.",
           "Respeta filtros, fechas, n válido, cálculos y limitaciones. No completes datos ausentes.",
@@ -302,7 +302,7 @@ export default {
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || []
           })
-        ].join("\\n");
+        ].join("\n");
         upstream = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: {
