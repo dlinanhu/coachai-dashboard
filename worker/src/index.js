@@ -210,6 +210,7 @@ export default {
       sessions: payload.sessions,
       statistics: payload.statistics,
       data_quality: payload.data_quality,
+      context_secondary: payload.context_secondary || [],
       prompt: prompts.analysisSha,
       standard: prompts.standardSha,
       model: env.AI_MODEL
