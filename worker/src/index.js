@@ -5,7 +5,7 @@ const PROMPT_PATHS = {
   latest: "standards/p_analisis_ultima_sesion.md",
   standard: "standards/analytics_translator_sports_insights.md",
   daily: "standards/p_analisis_del_dia.md",
-  sessionContext: "Activities/bicicleta/20261226_coachai_analysis_context.json"
+  activitiesDirectory: "Activities/bicicleta"
 };
 
 // Cache local por isolate para evitar consultar GitHub en cada petición.
@@ -47,16 +47,41 @@ async function fetchPromptFile(token, path) {
   return { content, sha: file.sha };
 }
 
+
+async function fetchLatestSessionContext(token, sessionDate) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(sessionDate || ""))) return null;
+  const compactDate = sessionDate.replace(/-/g, "");
+  const directoryUrl = `https://api.github.com/repos/${PROMPT_REPO}/contents/${PROMPT_PATHS.activitiesDirectory}?ref=${PROMPT_REF}`;
+  const response = await fetch(directoryUrl, {
+    headers: {
+      "Authorization": "Bearer " + token.trim(),
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CoachAI-Worker"
+    }
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error("GITHUB_CONTEXT_INDEX_HTTP_" + response.status + (detail ? ": " + detail : ""));
+  }
+  const files = await response.json();
+  const candidate = Array.isArray(files)
+    ? files.find(file => file.type === "file" && file.name.startsWith(compactDate + "_") && file.name.endsWith("_coachai_analysis_context.json"))
+    : null;
+  if (!candidate) return null;
+  const file = await fetchPromptFile(token, candidate.path);
+  return { data: JSON.parse(file.content), sha: file.sha, path: candidate.path };
+}
+
 async function loadPromptBundle(env) {
   if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
   if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
 
-  const [analysis, latest, standard, daily, sessionContext] = await Promise.all([
+  const [analysis, latest, standard, daily] = await Promise.all([
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.analysis),
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.latest),
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard),
-    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.daily),
-    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.sessionContext)
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.daily)
   ]);
 
   promptBundleCache = {
@@ -64,9 +89,7 @@ async function loadPromptBundle(env) {
     latest: latest.content,
     standard: standard.content,
     daily: daily.content,
-    sessionContext: JSON.parse(sessionContext.content),
     dailySha: daily.sha,
-    sessionContextSha: sessionContext.sha,
     analysisSha: analysis.sha,
     latestSha: latest.sha,
     standardSha: standard.sha
