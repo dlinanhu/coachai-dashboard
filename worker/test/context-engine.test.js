@@ -190,3 +190,44 @@ test("dynamic context selection validates analysis type and fragment cap", () =>
   assert.throws(() => selectRelevantContext([], { analysis_type: "unknown" }), /UNSUPPORTED_ANALYSIS_TYPE/);
   assert.throws(() => selectRelevantContext([], { max_fragments: 0 }), /INVALID_CONTEXT_SELECTION_LIMIT/);
 });
+
+
+test("latest-session selection refuses multiple activities on the latest cohort date", () => {
+  const fragments = [
+    selectionFragment({ source_path: "bike.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
+    selectionFragment({ source_path: "trainer.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
+    selectionFragment({ source_path: "state.md", category: "operational" })
+  ];
+  const result = selectRelevantContext(fragments, {
+    analysis_type: "latest_session",
+    sport: "cycling",
+    cohort_dates: ["2026-12-29"]
+  });
+  assert.equal(result.status, "ambiguous_latest_activity");
+  assert.equal(result.ambiguous_activity_count, 2);
+  assert.deepEqual(result.selected.map(item => item.source_path), ["state.md"]);
+});
+
+test("dynamic selection excludes context outside its validity interval and validates cohort dates", () => {
+  const fragments = [
+    selectionFragment({ source_path: "expired.md", category: "plan", valid_to: "2026-12-01" }),
+    selectionFragment({ source_path: "active.md", category: "plan", valid_from: "2026-12-01", valid_to: "2027-01-31" })
+  ];
+  const result = selectRelevantContext(fragments, {
+    analysis_type: "general",
+    cohort_dates: ["2026-12-29"]
+  });
+  assert.deepEqual(result.selected.map(item => item.source_path), ["active.md"]);
+  assert.throws(() => selectRelevantContext([], { cohort_dates: "2026-12-29" }), /INVALID_COHORT_DATES/);
+  assert.throws(() => selectRelevantContext([], { cohort_dates: ["29-12-2026"] }), /INVALID_COHORT_DATES/);
+});
+
+test("dynamic selection returns explicit status and accurate selected counts", () => {
+  const result = selectRelevantContext([
+    selectionFragment({ source_path: "current.md", category: "operational" }),
+    selectionFragment({ source_path: "unknown.md", category: "operational", status: "unknown" })
+  ], { analysis_type: "general" });
+  assert.equal(result.status, "selected");
+  assert.equal(result.selected_count, 1);
+  assert.equal(result.excluded_count, 1);
+});
