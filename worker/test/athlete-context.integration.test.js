@@ -8,8 +8,8 @@ const actualActivityRecord = {
   content: `# Rodillo Z2 — 30/12/2026
 
 ## Identificación
-- Garmin activity ID: 25556397614.
-- AthleteData UUID: e1852493-feb5-42e4-a842-838fa6cb41b3.
+- Garmin activity ID: 25550000000.
+- AthleteData UUID: 00000000-0000-4000-8000-000000000000.
 - Deporte: ciclismo indoor / rodillo.
 
 ## Resumen objetivo
@@ -27,8 +27,8 @@ const actualActivityRecord = {
 Sesión de rodillo con potencia estable y FC media de 115 ppm.
 
 ## Trazabilidad
-- Garmin activity ID: 25556397614.
-- AthleteData UUID: e1852493-feb5-42e4-a842-838fa6cb41b3.
+- Garmin activity ID: 25550000000.
+- AthleteData UUID: 00000000-0000-4000-8000-000000000000.
 `
 };
 
@@ -51,8 +51,8 @@ test("integration: real AthleteProfile activity structure yields complete sectio
   });
   assert.equal(protectedResult.status, "selected");
   assert.ok(protectedResult.context.some(x => x.section === "Resumen objetivo"));
-  assert.ok(!protectedResult.context.some(x => x.content.includes("25556397614")));
-  assert.ok(!protectedResult.context.some(x => x.content.includes("e1852493-feb5-42e4-a842-838fa6cb41b3")));
+  assert.ok(!protectedResult.context.some(x => x.content.includes("25550000000")));
+  assert.ok(!protectedResult.context.some(x => x.content.includes("00000000-0000-4000-8000-000000000000")));
   assert.ok(protectedResult.excluded_count >= 2);
 });
 
