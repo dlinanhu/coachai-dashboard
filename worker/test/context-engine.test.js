@@ -63,10 +63,12 @@ test("fragment contract is complete and unknown/sensitive content fails closed",
 });
 
 
-test("token estimator uses a byte upper bound and returns a positive integer", () => {
+test("token estimator uses a conservative half-byte heuristic and returns a positive integer", () => {
   const estimate = estimateInputTokens([{ role: "user", content: "Potencia media: 90 W" }]);
   assert.ok(Number.isInteger(estimate));
   assert.ok(estimate > 0);
+  const serializedBytes = new TextEncoder().encode(JSON.stringify([{ role: "user", content: "Potencia media: 90 W" }])).length;
+  assert.equal(estimate, Math.ceil(serializedBytes / 2) + 8);
 });
 
 test("token budget accepts requests within the usable TPM budget", () => {
