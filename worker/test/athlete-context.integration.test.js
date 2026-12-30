@@ -69,7 +69,7 @@ test("integration: health-sensitive sections remain excluded without explicit ru
     cohort_dates: ["2026-12-30"]
   });
   assert.ok(!protectedResult.context.some(x => x.section === "3. Estado de running / CACOS"));
-  assert.ok(!protectedResult.context.some(x => x.section === "8. Prioridad operativa"));
+  assert.ok(protectedResult.context.some(x => x.section === "8. Prioridad operativa"));
 });
 
 test("integration: biometric sections fail closed unless server authorization is explicitly enabled", async () => {
@@ -89,4 +89,41 @@ test("integration: biometric sections fail closed unless server authorization is
   });
   assert.equal(allowed.context.length, 1);
   assert.equal(allowed.context[0].sensitivity, "biometric");
+});
+
+test("integration: section boundaries preserve safe sibling sections and their heading levels", async () => {
+  const record = {
+    path: "director/02_CURRENT_STATE.md",
+    sha: "current-sha",
+    content: "# Current State\\nIntro general de estado.\\n\\n## 3. Estado de running / CACOS\\nLesión tibial y dolor; mantener restricciones clínicas.\\n\\n## 8. Prioridad operativa\\nConsolidar la tolerancia y sostener capacidad deportiva.\\n\\n### Criterio de seguimiento\\nObservar la respuesta del entrenamiento."
+  };
+  const fragments = await buildAthleteFragments([record], { sport: "running" });
+  const clinical = fragments.find(x => x.section === "3. Estado de running / CACOS");
+  const operational = fragments.find(x => x.section === "8. Prioridad operativa");
+  const followup = fragments.find(x => x.section === "Criterio de seguimiento");
+  assert.equal(clinical.section_level, 2);
+  assert.equal(operational.section_level, 2);
+  assert.equal(followup.section_level, 3);
+  assert.ok(!operational.content.includes("Lesión tibial"));
+  assert.ok(!followup.content.includes("Prioridad operativa"));
+  const result = selectAndProtectAthleteContext(fragments, {
+    analysis_type: "general", sport: "running", cohort_dates: ["2026-12-30"]
+  });
+  assert.ok(!result.context.some(x => x.section === "3. Estado de running / CACOS"));
+  assert.ok(result.context.some(x => x.section === "8. Prioridad operativa"));
+});
+
+test("integration: trend selection retains every activity date in the requested cohort", async () => {
+  const second = {
+    ...actualActivityRecord,
+    path: "Activities/bicicleta/20261229_bicicleta_rodillo_z2.md",
+    sha: "second-sha",
+    content: "# Rodillo Z2 — 29/12/2026\\n\\n## Resumen objetivo\\nPotencia media 88 W; NP 91 W; FC media 113 ppm; cadencia 82 rpm."
+  };
+  const fragments = await buildAthleteFragments([actualActivityRecord, second], { sport: "cycling" });
+  const result = selectAndProtectAthleteContext(fragments, {
+    analysis_type: "trends", sport: "cycling", cohort_dates: ["2026-12-29", "2026-12-30"]
+  });
+  const dates = [...new Set(result.context.filter(x => x.category === "activity").map(x => x.record_date))].sort();
+  assert.deepEqual(dates, ["2026-12-29", "2026-12-30"]);
 });
