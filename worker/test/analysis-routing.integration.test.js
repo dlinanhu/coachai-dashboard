@@ -53,3 +53,13 @@ test("latest-session payload is compact and trend payload retains the full cohor
   assert.match(worker, /sessions: sortedSessions/);
   assert.match(worker, /analysisType === "latest_session"/);
 });
+
+test("Worker limits the shared methodology context to essential sections", () => {
+  assert.match(worker, /"1\. Principio de comunicación"/);
+  assert.match(worker, /"2\. Comparabilidad antes de calcular"/);
+  assert.match(worker, /"3\. Estadística descriptiva mínima"/);
+  assert.match(worker, /"4\. Tendencia matemática"/);
+  assert.match(worker, /"9\. Calidad de datos y ausencia de información"/);
+  assert.match(worker, /\], 4200\)/);
+  assert.doesNotMatch(worker, /"10\. Validación y trazabilidad",\s*\n\s*\], 6500\)/);
+});
