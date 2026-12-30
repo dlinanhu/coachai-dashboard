@@ -1,4 +1,4 @@
-import { calculateTokenBudget } from "./context-engine.js";
+import { calculateTokenBudget, reduceSecondaryContext } from "./context-engine.js";
 
 const PROMPT_REPO = "dlinanhu/athleteProfile";
 const PROMPT_REF = "main";
@@ -407,7 +407,11 @@ export default {
           "9. Separar observaciones, cálculos, interpretación y seguimiento. No inventar causas ni recomendaciones clínicas.",
           "10. Cada análisis debe identificar filtros, periodo, n, hallazgos, nivel de evidencia, limitaciones concretas y qué observar después."
         ].join("\n");
-        const user = [
+        const parsePositiveInteger = (value, fallback) => {
+          const parsed = Number.parseInt(value, 10);
+          return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+        };
+        const buildUserMessage = context => [
           "La cohorte seleccionada tiene exactamente "+payload.sessions.length+" sesiones; usa solo esas sesiones. Para la última sesión, toma la fecha máxima del arreglo y hasta cinco registros anteriores de ese mismo arreglo. Para tendencias, analiza únicamente ese arreglo completo y sus estadísticas. No uses el total del dataset de origen.",
           "Respeta filtros, fechas, n válido, cálculos y limitaciones. No completes datos ausentes.",
           "",
@@ -419,26 +423,43 @@ export default {
             statistics: payload.statistics,
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || [],
-            athlete_context: athleteContext.context
+            athlete_context: context
           })
-        ].join("\n");
-        const messages = [
+        ].join("\\n");
+
+        let selectedAthleteContext = athleteContext.context;
+        let messages = [
           { role: "system", content: system },
-          { role: "user", content: user }
+          { role: "user", content: buildUserMessage(selectedAthleteContext) }
         ];
-        const parsePositiveInteger = (value, fallback) => {
-          const parsed = Number.parseInt(value, 10);
-          return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-        };
-        const tokenBudget = calculateTokenBudget(messages, {
+        const budgetOptions = {
           tpmLimit: parsePositiveInteger(env.AI_TPM_LIMIT, 8000),
           safetyMargin: Number.parseInt(env.AI_TPM_SAFETY_MARGIN ?? "1000", 10),
-          maxOutputTokens: parsePositiveInteger(env.AI_MAX_TOKENS, 1200)
-        });
+          maxOutputTokens: parsePositiveInteger(env.AI_MAX_TOKENS, 1200),
+          requestLimit: parsePositiveInteger(env.AI_REQUEST_TOKEN_BUDGET, 7000)
+        };
+        let tokenBudget = calculateTokenBudget(messages, budgetOptions);
+        let reductionLog = [];
+        // Reduce only AthleteProfile secondary context. Cohort, filters, statistics
+        // and methodology are immutable and are never truncated to fit.
+        for (let attempt = 0; !tokenBudget.fits && attempt < 8; attempt++) {
+          const excess = tokenBudget.estimated_total_tokens - tokenBudget.usable_budget;
+          const currentBytes = new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length;
+          const reduced = reduceSecondaryContext(selectedAthleteContext, Math.max(0, currentBytes - excess - 256));
+          if (!reduced.removed.length) break;
+          selectedAthleteContext = reduced.context;
+          reductionLog.push(...reduced.removed);
+          messages = [
+            { role: "system", content: system },
+            { role: "user", content: buildUserMessage(selectedAthleteContext) }
+          ];
+          tokenBudget = calculateTokenBudget(messages, budgetOptions);
+        }
         if (!tokenBudget.fits) {
           const error = new Error("TOKEN_BUDGET_EXCEEDED");
           error.code = "TOKEN_BUDGET_EXCEEDED";
           error.budget = tokenBudget;
+          error.reduction_log = reductionLog;
           throw error;
         }
 
