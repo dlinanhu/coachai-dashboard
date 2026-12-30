@@ -1,3 +1,6 @@
+import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, PRIVACY_POLICY_VERSION } from "./context-engine.js";
+import { buildAthleteFragments, selectAndProtectAthleteContext } from "./athlete-context.js";
+
 const PROMPT_REPO = "dlinanhu/athleteProfile";
 const PROMPT_REF = "main";
 const PROMPT_PATHS = {
@@ -69,26 +72,30 @@ async function fetchDirectoryFiles(token, path) {
   return Array.isArray(files) ? files.filter(file => file.type === "file" && file.name) : [];
 }
 
-async function loadAthleteContext(token, payload) {
+async function loadAthleteContext(token, payload, env) {
   const sport = String(payload.filters?.sport || "cycling").toLowerCase();
   const activityFolder = sport.includes("run") ? "Activities/running"
     : sport.includes("swim") ? "Activities/natacion"
     : sport.includes("strength") ? "Activities/fuerza"
+    : sport.includes("walk") ? "Activities/walking"
     : "Activities/bicicleta";
   const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
-  const relevantDates = dates.slice(-2).reverse();
-  const [profile, current, season, playbook, activityFiles, recoveryFiles] = await Promise.all([
+  const [profile, current, season, playbook, decisions, activityFiles, recoveryFiles] = await Promise.all([
     fetchPromptFile(token, "athlete_profile.md"),
     fetchPromptFile(token, "director/02_CURRENT_STATE.md"),
     fetchPromptFile(token, "director/04_SEASON_PLAN_2027.md"),
     fetchPromptFile(token, "director/01_PLAYBOOK.md"),
+    fetchPromptFile(token, "director/03_DECISION_LOG.md"),
     fetchDirectoryFiles(token, activityFolder),
     fetchDirectoryFiles(token, "recovery")
   ]);
 
-  const activityCandidates = relevantDates.map(date => {
-    const prefix = date.replace(/-/g, "") + "_";
-    return activityFiles.find(file => file.name.startsWith(prefix) && file.name.endsWith(".md"));
+  // Load every activity date represented in the analytical cohort. This supports
+  // both latest-session and trend interpretation without silently sampling two days.
+  const activityCandidates = dates.map(date => {
+    const result = findActivityCandidate(activityFiles, date);
+    if (result.status === "ambiguous") throw new Error("ATHLETE_ACTIVITY_AMBIGUOUS");
+    return result.file;
   }).filter(Boolean);
   const recoveryDates = recoveryFiles
     .map(file => ({ file, match: file.name.match(/(20\d{2}-\d{2}-\d{2})/) }))
@@ -99,39 +106,66 @@ async function loadAthleteContext(token, payload) {
   const [activityRecords, recoveryRecords] = await Promise.all([
     Promise.all(activityCandidates.map(async file => {
       const result = await fetchPromptFile(token, file.path);
-      return { path: file.path, sha: result.sha, content: result.content.slice(0, file.name.startsWith(relevantDates[0]?.replace(/-/g, "") || "never") ? 4500 : 1500) };
+      return { path: file.path, sha: result.sha, content: result.content };
     })),
     Promise.all(recoveryDates.map(async item => {
       const result = await fetchPromptFile(token, item.file.path);
-      return { path: item.file.path, sha: result.sha, content: result.content.slice(0, 1200) };
+      return { path: item.file.path, sha: result.sha, content: result.content };
     }))
   ]);
 
-  const stable = {
-    athlete_profile: extractSections(profile.content, [
-      "11. Objetivos", "2. Perfil deportivo", "4. Filosofía deportiva",
-      "8. Ciclismo y triatlón", "5. Running / CACOS"
-    ], 3500),
-    current_state: extractSections(current.content, [
-      "10. Dirección estratégica vigente", "8. Prioridad operativa", "1. Situación actual",
-      "2. Objetivo deportivo", "3. Estado de running / CACOS", "4. Ciclismo y otras disciplinas"
-    ], 4000),
-    season_plan: season.content.split("\n").slice(0, 30).join("\n").slice(0, 1800),
-    coaching_principles: playbook.content.split("\n").slice(0, 35).join("\n").slice(0, 1500)
+  const records = [
+    { path: "athlete_profile.md", sha: profile.sha, content: profile.content },
+    { path: "director/02_CURRENT_STATE.md", sha: current.sha, content: current.content },
+    { path: "director/04_SEASON_PLAN_2027.md", sha: season.sha, content: season.content },
+    { path: "director/01_PLAYBOOK.md", sha: playbook.sha, content: playbook.content },
+    { path: "director/03_DECISION_LOG.md", sha: decisions.sha, content: decisions.content },
+    ...activityRecords,
+    ...recoveryRecords
+  ];
+  const fragments = await buildAthleteFragments(records, { sport, source_ref: PROMPT_REF });
+  const authorization = {
+    biometric: {
+      granted: env.ATHLETE_BIOMETRIC_AUTHORIZED === "true",
+      permanent: env.ATHLETE_BIOMETRIC_AUTHORIZED === "true",
+      scope: "sports_analysis",
+      revoked: false
+    }
+  };
+  const protectedContext = selectAndProtectAthleteContext(fragments, {
+    analysis_type: "general",
+    sport,
+    cohort_dates: dates,
+    authorization
+  });
+  if (protectedContext.status !== "selected") throw new Error("ATHLETE_CONTEXT_SELECTION_FAILED");
+
+  const stable = protectedContext.context.filter(x =>
+    ["stable", "operational", "decision", "plan", "methodology"].includes(x.category));
+  const activities = protectedContext.context.filter(x => x.category === "activity");
+  const recovery = protectedContext.context.filter(x => x.category === "recovery");
+  const context = {
+    source_of_truth: "dlinanhu/athleteProfile",
+    stable_and_operational: stable,
+    recent_activity_records: activities,
+    recent_recovery_records: recovery
   };
   const shaMap = {
-    profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha,
-    activities: activityRecords.map(x => x.sha), recovery: recoveryRecords.map(x => x.sha)
+    profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha, decisions: decisions.sha,
+    activities: activityRecords.map(x => x.sha), recovery: recoveryRecords.map(x => x.sha),
+    privacy_policy: PRIVACY_POLICY_VERSION,
+    selected_fragment_hashes: protectedContext.context.map(x => x.content_hash || null)
   };
   return {
-    context: {
-      source_of_truth: "dlinanhu/athleteProfile",
-      stable_and_operational: stable,
-      recent_activity_records: activityRecords.map(({ path, content }) => ({ path, content })),
-      recent_recovery_records: recoveryRecords.map(({ path, content }) => ({ path, content }))
-    },
+    context,
     sha: await sha256(JSON.stringify(shaMap)),
-    sources: { activity_paths: activityRecords.map(x => x.path), recovery_paths: recoveryRecords.map(x => x.path) }
+    sources: {
+      cohort_date_count: dates.length,
+      activity_file_count: activityRecords.length,
+      recovery_file_count: recoveryRecords.length,
+      selected_fragment_count: protectedContext.selected_count,
+      excluded_fragment_count: protectedContext.excluded_count
+    }
   };
 }
 
@@ -335,7 +369,7 @@ export default {
 
     let athleteContext;
     try {
-      athleteContext = await loadAthleteContext(env.PROMPTS_GITHUB_TOKEN, payload);
+      athleteContext = await loadAthleteContext(env.PROMPTS_GITHUB_TOKEN, payload, env);
     } catch (error) {
       return json({
         error: "No se pudo construir el contexto deportivo desde AthleteProfile. El análisis no se ejecutó.",
@@ -405,7 +439,11 @@ export default {
           "9. Separar observaciones, cálculos, interpretación y seguimiento. No inventar causas ni recomendaciones clínicas.",
           "10. Cada análisis debe identificar filtros, periodo, n, hallazgos, nivel de evidencia, limitaciones concretas y qué observar después."
         ].join("\n");
-        const user = [
+        const parsePositiveInteger = (value, fallback) => {
+          const parsed = Number.parseInt(value, 10);
+          return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+        };
+        const buildUserMessage = context => [
           "La cohorte seleccionada tiene exactamente "+payload.sessions.length+" sesiones; usa solo esas sesiones. Para la última sesión, toma la fecha máxima del arreglo y hasta cinco registros anteriores de ese mismo arreglo. Para tendencias, analiza únicamente ese arreglo completo y sus estadísticas. No uses el total del dataset de origen.",
           "Respeta filtros, fechas, n válido, cálculos y limitaciones. No completes datos ausentes.",
           "",
@@ -417,9 +455,46 @@ export default {
             statistics: payload.statistics,
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || [],
-            athlete_context: athleteContext.context
+            athlete_context: context
           })
-        ].join("\n");
+        ].join("\\n");
+
+        let selectedAthleteContext = athleteContext.context;
+        let messages = [
+          { role: "system", content: system },
+          { role: "user", content: buildUserMessage(selectedAthleteContext) }
+        ];
+        const budgetOptions = {
+          tpmLimit: parsePositiveInteger(env.AI_TPM_LIMIT, 8000),
+          safetyMargin: Number.parseInt(env.AI_TPM_SAFETY_MARGIN ?? "1000", 10),
+          maxOutputTokens: parsePositiveInteger(env.AI_MAX_TOKENS, 1200),
+          requestLimit: parsePositiveInteger(env.AI_REQUEST_TOKEN_BUDGET, 7000)
+        };
+        let tokenBudget = calculateTokenBudget(messages, budgetOptions);
+        let reductionLog = [];
+        // Reduce only AthleteProfile secondary context. Cohort, filters, statistics
+        // and methodology are immutable and are never truncated to fit.
+        for (let attempt = 0; !tokenBudget.fits && attempt < 8; attempt++) {
+          const excess = tokenBudget.estimated_total_tokens - tokenBudget.usable_budget;
+          const currentBytes = new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length;
+          const reduced = reduceSecondaryContext(selectedAthleteContext, Math.max(0, currentBytes - excess - 256));
+          if (!reduced.removed.length) break;
+          selectedAthleteContext = reduced.context;
+          reductionLog.push(...reduced.removed);
+          messages = [
+            { role: "system", content: system },
+            { role: "user", content: buildUserMessage(selectedAthleteContext) }
+          ];
+          tokenBudget = calculateTokenBudget(messages, budgetOptions);
+        }
+        if (!tokenBudget.fits) {
+          const error = new Error("TOKEN_BUDGET_EXCEEDED");
+          error.code = "TOKEN_BUDGET_EXCEEDED";
+          error.budget = tokenBudget;
+          error.reduction_log = reductionLog;
+          throw error;
+        }
+
         upstream = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: {
@@ -428,12 +503,13 @@ export default {
           },
           body: JSON.stringify({
             model: env.AI_MODEL,
-            messages: [{ role: "system", content: system }, { role: "user", content: user }],
+            messages,
             temperature: 0.2,
-            max_tokens: 2200
+            max_tokens: tokenBudget.reserved_output_tokens
           })
         });
-      } catch {
+      } catch (error) {
+        if (error?.code === "TOKEN_BUDGET_EXCEEDED") throw error;
         throw new Error("No se pudo conectar con el proveedor de IA.");
       }
       if (!upstream.ok) {
@@ -462,6 +538,15 @@ export default {
       latestAnalysis = analyses.latest;
       trendAnalysis = analyses.trend;
     } catch (error) {
+      if (error?.code === "TOKEN_BUDGET_EXCEEDED") {
+        return json({
+          error: "El contexto seleccionado supera el presupuesto seguro de tokens. Se requiere reducir el contexto antes de generar el análisis.",
+          diagnostic: "TOKEN_BUDGET_EXCEEDED",
+          estimated_input_tokens: error.budget.estimated_input_tokens,
+          reserved_output_tokens: error.budget.reserved_output_tokens,
+          usable_budget: error.budget.usable_budget
+        }, 413, cors);
+      }
       return json({ error: String(error?.message || "No se pudieron generar ambos análisis.") }, 502, cors);
     }
 

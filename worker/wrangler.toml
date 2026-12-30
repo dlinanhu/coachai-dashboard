@@ -14,4 +14,7 @@ fallthrough = false
 AI_BASE_URL = "https://api.groq.com/openai/v1"
 AI_MODEL = "openai/gpt-oss-120b"
 AI_MAX_TOKENS = "1200"
+AI_TPM_LIMIT = "8000"
+AI_TPM_SAFETY_MARGIN = "1000"
+AI_REQUEST_TOKEN_BUDGET = "7000"
 ALLOWED_ORIGIN = "https://dlinanhu.github.io"
