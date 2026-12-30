@@ -94,15 +94,7 @@ export function selectAndProtectAthleteContext(fragments, options = {}) {
   });
   return {
     status: "selected",
-    context: privacy.allowed.map(fragment => ({
-      source_path: fragment.source_path,
-      section: fragment.section,
-      category: fragment.category,
-      sport: fragment.sport,
-      record_date: fragment.record_date,
-      status: fragment.status,
-      content: fragment.content
-    })),
+    context: privacy.allowed.map(fragment => ({ ...fragment })),
     selected_count: privacy.allowed.length,
     excluded_count: fragments.length - privacy.allowed.length,
     privacy_decisions: privacy.decisions
