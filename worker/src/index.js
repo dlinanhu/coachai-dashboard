@@ -92,11 +92,14 @@ async function loadAthleteContext(token, payload, env) {
 
   // Load every activity date represented in the analytical cohort. This supports
   // both latest-session and trend interpretation without silently sampling two days.
-  const activityCandidates = dates.map(date => {
-    const result = findActivityCandidate(activityFiles, date);
-    if (result.status === "ambiguous") throw new Error("ATHLETE_ACTIVITY_AMBIGUOUS");
-    return result.file;
-  }).filter(Boolean);
+  // AthleteProfile may contain multiple legitimate activities on the same
+  // calendar date. Load all matching records; the dashboard cohort remains the
+  // analytical source of truth, so context selection must not guess one file.
+  const activityCandidates = activityFiles.filter(file =>
+    file && typeof file.name === "string" && typeof file.path === "string" &&
+    dates.some(date => file.name.startsWith(date.replace(/-/g, "") + "_")) &&
+    file.name.endsWith(".md")
+  );
   const recoveryDates = recoveryFiles
     .map(file => ({ file, match: file.name.match(/(20\d{2}-\d{2}-\d{2})/) }))
     .filter(x => x.match && (!dates.length || x.match[1] <= dates[dates.length - 1]))
