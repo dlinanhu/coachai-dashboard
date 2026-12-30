@@ -61,6 +61,17 @@ Usar un fine-grained personal access token limitado al repositorio `athleteProfi
 
 El Worker mantiene los prompts en memoria durante un máximo de cinco minutos por isolate para reducir llamadas a GitHub. Si no puede obtener los archivos oficiales, falla de forma cerrada y no ejecuta un análisis con copias antiguas.
 
+## Presupuesto de tokens del proveedor
+
+Antes de llamar a Groq, el Worker estima de forma conservadora los tokens de entrada a partir del JSON serializado de los mensajes y suma la reserva de salida configurada. La estimación usa bytes UTF-8 / 3; es una barrera preventiva, no sustituye al tokenizer oficial del modelo.
+
+Variables:
+- `AI_TPM_LIMIT`: límite de tokens por minuto configurado para el modelo (por defecto 8000).
+- `AI_TPM_SAFETY_MARGIN`: margen de seguridad reservado (por defecto 1000).
+- `AI_MAX_TOKENS`: reserva máxima de tokens de salida (1200 en `wrangler.toml`).
+
+La solicitud se bloquea antes de llamar al proveedor si la estimación de entrada más la reserva de salida supera el presupuesto utilizable. El bloqueo devuelve `TOKEN_BUDGET_EXCEEDED`; no recorta datos de la cohorte. La reducción semántica del contexto corresponde a la selección dinámica posterior del Context Engine.
+
 ## Seguridad y pendientes antes de producción
 
 - El Worker exige el origen exacto configurado en `ALLOWED_ORIGIN`; no acepta comodines ni solicitudes sin origen.
