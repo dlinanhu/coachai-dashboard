@@ -4,6 +4,12 @@ Backend serverless para ejecutar dos análisis deportivos independientes desde e
 
 ## Estado
 
+## Estado de Fase 2
+
+La implementación de desarrollo de los pasos 1–5 del Context Engine está cerrada. Las pruebas automatizadas más recientes disponibles son 27/27 aprobadas (GitHub Actions run #40). Esto no equivale a certificación de producción: la prueba remota con los secretos del Worker y la inspección de la petición final al proveedor se difieren hasta preparar un despliegue. No se requiere intervención operativa ahora.
+
+El cierre y sus límites están documentados en [PHASE2_CONTEXT_ENGINE_CLOSEOUT.md](./PHASE2_CONTEXT_ENGINE_CLOSEOUT.md).
+
 El dashboard consume este Worker para generar ambos análisis. Los tres prompts se leen desde `dlinanhu/athleteProfile`; no se mantienen copias locales.
 
 ## Proveedor
