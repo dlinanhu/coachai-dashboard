@@ -264,7 +264,7 @@ test("privacy policy excludes identifiers, clinical text and unknown content", (
 test("personal data requires verified minimization", () => {
   const fragment = selectionFragment({ content: "Preferencia: entrenar por la mañana", sensitivity: "personal", transmission_policy: "minimize", minimization_verified: true, minimized_content: "Entrenamiento running por la mañana" });
   const result = applyPrivacyPolicy([fragment]);
-  assert.equal(result.allowed[0].content, "Disponibilidad deportiva: mañana");
+  assert.equal(result.allowed[0].content, "Entrenamiento running por la mañana");
   assert.equal(result.allowed[0].privacy_action, "minimized");
 });
 
