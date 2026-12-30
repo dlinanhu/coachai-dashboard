@@ -40,8 +40,8 @@ test("each dashboard action renders only its own returned analysis", () => {
 });
 
 test("dashboard inline JavaScript parses successfully", () => {
-  const scripts = [...dashboard.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-    .map(match => match[1])
+  const scripts = dashboard.split("<script").slice(1)
+    .map(part => part.slice(part.indexOf(">") + 1).split("</script>")[0])
     .filter(source => source.trim());
   assert.ok(scripts.length > 0, "expected an inline dashboard script");
   for (const source of scripts) new vm.Script(source);
