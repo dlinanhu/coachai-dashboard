@@ -280,3 +280,37 @@ test("transmission validation fails closed for unauthorized biometric fragments"
   const fragment = selectionFragment({ content: "HRV 33 ms", sensitivity: "biometric", transmission_policy: "allow" });
   assert.throws(() => validateContextForTransmission([fragment]), /CONTEXT_TRANSMISSION_BLOCKED/);
 });
+
+test("fragment-array budget reduction removes the final oversized secondary fragment", () => {
+  const context = {
+    stable_and_operational: [
+      { category: "stable", priority: 1, content: "A".repeat(300) }
+    ],
+    recent_activity_records: [
+      { category: "activity", priority: 100, content: "B".repeat(300) }
+    ],
+    recent_recovery_records: [
+      { category: "recovery", priority: 5, content: "C".repeat(300) }
+    ]
+  };
+  const reduced = reduceSecondaryContext(context, 40);
+  assert.equal(reduced.fits, true);
+  assert.ok(reduced.removed.length >= 2);
+  assert.equal(reduced.context.recent_recovery_records, undefined);
+  assert.equal(reduced.context.recent_activity_records, undefined);
+  assert.equal(reduced.context.stable_and_operational, undefined);
+  assert.equal(context.stable_and_operational.length, 1);
+});
+
+test("fragment-array budget reduction preserves higher-priority fragments when they fit", () => {
+  const context = {
+    stable_and_operational: [
+      { category: "stable", priority: 1, content: "low".repeat(30) },
+      { category: "decision", priority: 80, content: "high".repeat(30) }
+    ]
+  };
+  const reduced = reduceSecondaryContext(context, 180);
+  assert.equal(reduced.fits, true);
+  assert.equal(reduced.context.stable_and_operational.length, 1);
+  assert.equal(reduced.context.stable_and_operational[0].priority, 80);
+});
