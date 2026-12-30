@@ -8,7 +8,8 @@ import {
   validateContextForTransmission,
   estimateInputTokens,
   calculateTokenBudget,
-  reduceSecondaryContext
+  reduceSecondaryContext,
+  selectRelevantContext
 } from "../src/context-engine.js";
 
 test("sport mapping is explicit and rejects unknown sports", () => {
@@ -127,4 +128,65 @@ test("request budget applies a separate per-request ceiling", () => {
   });
   assert.equal(budget.usable_budget, 7000);
   assert.equal(budget.fits, false);
+});
+
+
+const selectionFragment = (overrides = {}) => ({
+  source_path: "director/context.md",
+  source_sha: "source-sha",
+  source_ref: "main",
+  section: "Contexto",
+  category: "stable",
+  sport: null,
+  record_date: null,
+  status: "current",
+  priority: 10,
+  relevance_reason: "fixture",
+  sensitivity: "personal",
+  transmission_policy: "allow",
+  content_hash: "content-sha",
+  content: "contexto",
+  ...overrides
+});
+
+test("dynamic context selection prioritizes the latest cohort activity for latest-session analysis", () => {
+  const fragments = [
+    selectionFragment({ source_path: "old.md", category: "activity", sport: "cycling", record_date: "2026-12-20" }),
+    selectionFragment({ source_path: "latest.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
+    selectionFragment({ source_path: "outside.md", category: "activity", sport: "cycling", record_date: "2026-12-30" }),
+    selectionFragment({ source_path: "running.md", category: "activity", sport: "running", record_date: "2026-12-29" }),
+    selectionFragment({ source_path: "current.md", category: "operational" })
+  ];
+
+  const result = selectRelevantContext(fragments, {
+    analysis_type: "latest_session",
+    sport: "cycling",
+    cohort_dates: ["2026-12-20", "2026-12-29"]
+  });
+
+  assert.equal(result.selected_count, 2);
+  assert.deepEqual(result.selected.map(item => item.source_path), ["current.md", "latest.md"]);
+  assert.equal(result.selected[1].selection_reason, "Actividad de la fecha más reciente de la cohorte");
+});
+
+test("dynamic context selection keeps cohort activities for trends and excludes superseded context", () => {
+  const fragments = [
+    selectionFragment({ source_path: "older.md", category: "activity", sport: "cycling", record_date: "2026-12-20" }),
+    selectionFragment({ source_path: "newer.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
+    selectionFragment({ source_path: "outside.md", category: "activity", sport: "cycling", record_date: "2026-12-30" }),
+    selectionFragment({ source_path: "superseded.md", category: "operational", status: "superseded" })
+  ];
+
+  const result = selectRelevantContext(fragments, {
+    analysis_type: "trends",
+    sport: "cycling",
+    cohort_dates: ["2026-12-20", "2026-12-29"]
+  });
+
+  assert.deepEqual(result.selected.map(item => item.source_path), ["newer.md", "older.md"]);
+});
+
+test("dynamic context selection validates analysis type and fragment cap", () => {
+  assert.throws(() => selectRelevantContext([], { analysis_type: "unknown" }), /UNSUPPORTED_ANALYSIS_TYPE/);
+  assert.throws(() => selectRelevantContext([], { max_fragments: 0 }), /INVALID_CONTEXT_SELECTION_LIMIT/);
 });
