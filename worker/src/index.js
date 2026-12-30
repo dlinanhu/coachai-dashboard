@@ -455,7 +455,8 @@ export default {
             max_tokens: tokenBudget.reserved_output_tokens
           })
         });
-      } catch {
+      } catch (error) {
+        if (error?.code === "TOKEN_BUDGET_EXCEEDED") throw error;
         throw new Error("No se pudo conectar con el proveedor de IA.");
       }
       if (!upstream.ok) {
