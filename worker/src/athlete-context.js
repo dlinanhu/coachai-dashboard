@@ -5,23 +5,38 @@ const CATEGORY_BY_SOURCE = {
   "athlete_profile.md": "stable",
   "director/02_CURRENT_STATE.md": "operational",
   "director/04_SEASON_PLAN_2027.md": "plan",
-  "director/01_PLAYBOOK.md": "methodology"
+  "director/01_PLAYBOOK.md": "methodology",
+  "director/03_DECISION_LOG.md": "decision"
 };
 
 function leafSections(markdown) {
   const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
-  const headings = [];
-  for (let i = 0; i < lines.length; i++) {
-    const match = lines[i].match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
-    if (match) headings.push({ index: i, level: match[1].length, heading: match[2].trim() });
+  const sections = [];
+  let current = null;
+  const preamble = [];
+  for (const line of lines) {
+    const match = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (match) {
+      if (current) {
+        current.content = current.lines.join("\n").trim();
+        if (current.content) sections.push(current);
+      } else if (preamble.length && preamble.join("\n").trim()) {
+        sections.push({ heading: "Document preamble", content: preamble.join("\n").trim(), level: 0 });
+      }
+      current = { heading: match[2].trim(), level: match[1].length, lines: [line] };
+    } else if (current) {
+      current.lines.push(line);
+    } else {
+      preamble.push(line);
+    }
   }
-  return headings.filter((item, index) =>
-    !headings.slice(index + 1).some(next => next.level > item.level &&
-      !headings.slice(index + 1, headings.indexOf(next)).some(mid => mid.level <= item.level))
-  ).map(item => {
-    const next = headings.find(next => next.index > item.index && next.level <= item.level);
-    return { heading: item.heading, content: lines.slice(item.index, next?.index ?? lines.length).join("\n").trim() };
-  }).filter(section => section.content.length > 0);
+  if (current) {
+    current.content = current.lines.join("\n").trim();
+    if (current.content) sections.push(current);
+  } else if (preamble.length && preamble.join("\n").trim()) {
+    sections.push({ heading: "Document preamble", content: preamble.join("\n").trim(), level: 0 });
+  }
+  return sections.map(({ heading, content, level }) => ({ heading, content, level }));
 }
 
 function categoryFor(path) {
@@ -66,6 +81,7 @@ export async function buildAthleteFragments(records, options = {}) {
         source_sha: record.sha,
         source_ref: options.source_ref || SOURCE_REF,
         section: section.heading,
+        section_level: section.level,
         category,
         sport: options.sport || null,
         record_date: recordDate,
