@@ -362,24 +362,10 @@ export function selectRelevantContext(fragments, options = {}) {
     return [{ fragment, index, score, reason }];
   });
 
-  // A latest-session request must never silently choose between multiple
-  // activities on the same date. The caller can resolve the ambiguity upstream.
-  const latestActivities = eligible.filter(item =>
-    item.fragment.category === "activity" && item.fragment.record_date === latestDate
-  );
-  if (analysisType === "latest_session" && latestActivities.length > 1) {
-    return {
-      analysis_type: analysisType,
-      status: "ambiguous_latest_activity",
-      ambiguous_activity_count: latestActivities.length,
-      selected: eligible.filter(item => item.fragment.category !== "activity")
-        .sort((a, b) => b.score - a.score || a.index - b.index)
-        .slice(0, maxFragments)
-        .map(item => ({ ...item.fragment, selection_score: item.score, selection_reason: item.reason })),
-      selected_count: eligible.filter(item => item.fragment.category !== "activity").length,
-      excluded_count: fragments.length - eligible.filter(item => item.fragment.category !== "activity").length
-    };
-  }
+  // AthleteProfile is secondary context, not the analytical cohort. When
+  // multiple activities exist on the latest date, retain all matching context
+  // fragments rather than guessing one or failing the entire analysis. The
+  // exact latest session remains defined by the dashboard payload.
 
   eligible.sort((a, b) => b.score - a.score || a.index - b.index);
   const selectedItems = eligible.slice(0, maxFragments);
