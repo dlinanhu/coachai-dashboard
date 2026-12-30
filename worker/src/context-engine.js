@@ -79,19 +79,6 @@ export function findActivityCandidate(files, date) {
   return { status: "selected", file: candidates[0] };
 }
 
-export function classifySensitivity(value) {
-  const text = String(value || "");
-  if (/\b(garmin|athletedata)?[_ -]?(id|uuid|token|credential|email|phone|latitude|longitude|coordinate)\b/i.test(text)) {
-    return { sensitivity: "identifier", transmission_policy: "exclude" };
-  }
-  if (/diagnos|lesi[oó]n|s[ií]ntoma|tratamiento|medicaci[oó]n|cl[ií]nic|dolor|fractura|estr[eé]s tibial/i.test(text)) {
-    return { sensitivity: "health_sensitive", transmission_policy: "exclude" };
-  }
-  if (/\b(HRV|VFC|Body Battery|readiness|resting heart rate|FC en reposo|sueño|sleep)\b/i.test(text)) {
-    return { sensitivity: "biometric", transmission_policy: "allow" };
-  }
-  return { sensitivity: "unknown", transmission_policy: "exclude" };
-}
 
 export function createFragment(input) {
   const fragment = {
@@ -145,6 +132,74 @@ export function validateContextForTransmission(fragments) {
   return true;
 }
 
+export const PRIVACY_POLICY_VERSION = "1.0.0";
+const SENSITIVITY_RANK = { public_sport_context: 0, personal: 1, biometric: 2, health_sensitive: 3, identifier: 4, unknown: 5 };
+
+function detectContentSensitivity(value) {
+  const text = String(value ?? "");
+  if (/(?:\b(?:garmin|athletedata)[ _-]?(?:activity[ _-]?)?(?:id|uuid)\b|\buuid\b|\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|credential)\b|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\b(?:latitude|longitude|coordinates?|coordenadas?)\b)/i.test(text)) return "identifier";
+  if (/diagn[oó]stic|lesi[oó]n|s[ií]ntoma|tratamiento|medicaci[oó]n|cl[ií]nic|dolor|fractura|estr[eé]s tibial|restricci[oó]n cl[ií]nica|fisioterapeut|traumat[oó]log/i.test(text)) return "health_sensitive";
+  if (/\b(?:HRV|VFC|Body Battery|readiness|resting heart rate|FC en reposo|sueño|sleep score|sleep duration)\b/i.test(text)) return "biometric";
+  if (/\b(?:preferencia|disponibilidad|h[aá]bito|alimentaci[oó]n|nutrici[oó]n|peso corporal|composici[oó]n corporal)\b/i.test(text)) return "personal";
+  if (/\b(?:potencia|cadencia|ritmo|frecuencia cardiaca|heart rate|distancia|duraci[oó]n|ciclismo|running|nataci[oó]n|deporte|entrenamiento|FTP|VO2 ?max)\b/i.test(text)) return "public_sport_context";
+  return "unknown";
+}
+
+export function classifySensitivity(value) {
+  const sensitivity = detectContentSensitivity(value);
+  const transmission_policy = ({ public_sport_context: "allow", personal: "minimize", biometric: "allow", health_sensitive: "exclude", identifier: "exclude", unknown: "exclude" })[sensitivity];
+  return { sensitivity, transmission_policy };
+}
+
+function strongestSensitivity(a, b) {
+  return (SENSITIVITY_RANK[b] ?? 5) > (SENSITIVITY_RANK[a] ?? 5) ? b : a;
+}
+
+// Authorizations are supplied by trusted server configuration, never by request payload.
+export function applyPrivacyPolicy(fragments, options = {}) {
+  if (!Array.isArray(fragments)) throw new Error("INVALID_CONTEXT_ARRAY");
+  const purpose = options.purpose || "sports_analysis";
+  const decisions = [];
+  const allowed = [];
+  for (const fragment of fragments) {
+    const required = ["source_path","source_sha","source_ref","section","category","status","priority","relevance_reason","sensitivity","transmission_policy","content_hash","content"];
+    if (!fragment || required.some(k => fragment[k] === undefined || fragment[k] === null) || typeof fragment.content !== "string" || !SENSITIVITY.has(fragment.sensitivity) || !POLICY.has(fragment.transmission_policy)) throw new Error("PRIVACY_FRAGMENT_INVALID");
+    const sensitivity = strongestSensitivity(fragment.sensitivity, detectContentSensitivity(fragment.content));
+    let action = "excluded", reason = "POLICY_EXCLUDE";
+    if (sensitivity === "identifier") reason = "IDENTIFIER_ALWAYS_EXCLUDED";
+    else if (sensitivity === "unknown") reason = "UNKNOWN_FAIL_CLOSED";
+    else if (fragment.transmission_policy === "exclude") reason = "POLICY_EXCLUDE";
+    else if (sensitivity === "health_sensitive") {
+      const a = options.authorization?.health_rule;
+      const approved = a?.approved === true && a?.valid === true && a?.purpose === purpose && a?.source_path === fragment.source_path && a?.content_hash === fragment.content_hash;
+      const safe = typeof fragment.minimized_content === "string" && fragment.minimized_content.trim() && !["identifier","health_sensitive","unknown"].includes(detectContentSensitivity(fragment.minimized_content));
+      if (fragment.minimal_operational_rule === true && approved && safe) {
+        allowed.push({ ...fragment, content: fragment.minimized_content, sensitivity: "health_sensitive", transmission_policy: "requires_explicit_approval", privacy_action: "minimized" });
+        action = "minimized"; reason = "APPROVED_MINIMAL_HEALTH_RULE";
+      } else reason = "HEALTH_APPROVAL_MISSING_OR_INVALID";
+    } else if (sensitivity === "biometric") {
+      const a = options.authorization?.biometric;
+      if (a?.granted === true && a?.permanent === true && a?.scope === "sports_analysis" && a?.revoked !== true && purpose === "sports_analysis" && fragment.transmission_policy === "allow") {
+        allowed.push({ ...fragment, sensitivity, privacy_action: "allowed" }); action = "allowed"; reason = "PERMANENT_BIOMETRIC_AUTHORIZATION";
+      } else reason = "BIOMETRIC_AUTHORIZATION_MISSING";
+    } else if (sensitivity === "personal") {
+      const safe = typeof fragment.minimized_content === "string" && fragment.minimized_content.trim() && detectContentSensitivity(fragment.minimized_content) === "public_sport_context";
+      if (fragment.transmission_policy === "minimize" && fragment.minimization_verified === true && safe) {
+        allowed.push({ ...fragment, content: fragment.minimized_content, privacy_action: "minimized" }); action = "minimized"; reason = "VERIFIED_MINIMIZATION";
+      } else reason = "MINIMIZATION_NOT_VERIFIED";
+    } else if (sensitivity === "public_sport_context" && fragment.transmission_policy === "allow") {
+      allowed.push({ ...fragment, sensitivity, privacy_action: "allowed" }); action = "allowed"; reason = "PERTINENT_PUBLIC_SPORT_CONTEXT";
+    }
+    decisions.push({ source_hash: fragment.content_hash, action, reason, policy_version: PRIVACY_POLICY_VERSION });
+  }
+  return { policy_version: PRIVACY_POLICY_VERSION, allowed, decisions, excluded_count: decisions.filter(x => x.action === "excluded").length, minimized_count: decisions.filter(x => x.action === "minimized").length };
+}
+
+export function validateContextForTransmission(fragments, options = {}) {
+  const result = applyPrivacyPolicy(fragments, options);
+  if (result.allowed.length !== fragments.length) throw new Error("CONTEXT_TRANSMISSION_BLOCKED");
+  return true;
+}
 /**
  * Preflight upper bound for serialized request size.
  * UTF-8 byte length is used as a hard upper bound on byte-oriented tokenizers;
