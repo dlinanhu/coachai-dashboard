@@ -134,3 +134,42 @@ export function validateContextForTransmission(fragments) {
   }
   return true;
 }
+
+/**
+ * Conservative preflight budget for providers enforcing tokens-per-minute.
+ * UTF-8 bytes / 3 intentionally overestimates typical tokenization for mixed
+ * Spanish/JSON content. This is a guardrail, not an exact tokenizer.
+ */
+export function estimateInputTokens(messages) {
+  if (!Array.isArray(messages)) throw new Error("INVALID_MESSAGES");
+  const serialized = JSON.stringify(messages);
+  const bytes = new TextEncoder().encode(serialized).length;
+  return Math.ceil(bytes / 3);
+}
+
+export function calculateTokenBudget(messages, options = {}) {
+  const tpmLimit = Number(options.tpmLimit ?? 8000);
+  const safetyMargin = Number(options.safetyMargin ?? 1000);
+  const maxOutputTokens = Number(options.maxOutputTokens ?? 1200);
+
+  if (![tpmLimit, safetyMargin, maxOutputTokens].every(Number.isFinite) ||
+      tpmLimit <= 0 || safetyMargin < 0 || maxOutputTokens <= 0 ||
+      safetyMargin >= tpmLimit || maxOutputTokens >= tpmLimit) {
+    throw new Error("INVALID_TOKEN_BUDGET_CONFIG");
+  }
+
+  const estimatedInputTokens = estimateInputTokens(messages);
+  const usableTpmBudget = tpmLimit - safetyMargin;
+  const estimatedTotalTokens = estimatedInputTokens + maxOutputTokens;
+
+  return {
+    estimated_input_tokens: estimatedInputTokens,
+    reserved_output_tokens: maxOutputTokens,
+    estimated_total_tokens: estimatedTotalTokens,
+    tpm_limit: tpmLimit,
+    safety_margin: safetyMargin,
+    usable_budget: usableTpmBudget,
+    fits: estimatedTotalTokens <= usableTpmBudget
+  };
+}
+
