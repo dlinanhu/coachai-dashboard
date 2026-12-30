@@ -79,24 +79,26 @@ async function loadAthleteContext(token, payload, env) {
     : sport.includes("strength") ? "Activities/fuerza"
     : sport.includes("walk") ? "Activities/walking"
     : "Activities/bicicleta";
-  const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d)))].sort();
-  const relevantDates = dates.slice(-2).reverse();
-  const [profile, current, season, playbook, activityFiles, recoveryFiles] = await Promise.all([
+  const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  const [profile, current, season, playbook, decisions, activityFiles, recoveryFiles] = await Promise.all([
     fetchPromptFile(token, "athlete_profile.md"),
     fetchPromptFile(token, "director/02_CURRENT_STATE.md"),
     fetchPromptFile(token, "director/04_SEASON_PLAN_2027.md"),
     fetchPromptFile(token, "director/01_PLAYBOOK.md"),
+    fetchPromptFile(token, "director/03_DECISION_LOG.md"),
     fetchDirectoryFiles(token, activityFolder),
     fetchDirectoryFiles(token, "recovery")
   ]);
 
-  const activityCandidates = relevantDates.map(date => {
+  // Load every activity date represented in the analytical cohort. This supports
+  // both latest-session and trend interpretation without silently sampling two days.
+  const activityCandidates = dates.map(date => {
     const result = findActivityCandidate(activityFiles, date);
     if (result.status === "ambiguous") throw new Error("ATHLETE_ACTIVITY_AMBIGUOUS");
     return result.file;
   }).filter(Boolean);
   const recoveryDates = recoveryFiles
-    .map(file => ({ file, match: file.name.match(/(20\\d{2}-\\d{2}-\\d{2})/) }))
+    .map(file => ({ file, match: file.name.match(/(20\d{2}-\d{2}-\d{2})/) }))
     .filter(x => x.match && (!dates.length || x.match[1] <= dates[dates.length - 1]))
     .sort((a, b) => b.match[1].localeCompare(a.match[1]))
     .slice(0, 1);
@@ -117,6 +119,7 @@ async function loadAthleteContext(token, payload, env) {
     { path: "director/02_CURRENT_STATE.md", sha: current.sha, content: current.content },
     { path: "director/04_SEASON_PLAN_2027.md", sha: season.sha, content: season.content },
     { path: "director/01_PLAYBOOK.md", sha: playbook.sha, content: playbook.content },
+    { path: "director/03_DECISION_LOG.md", sha: decisions.sha, content: decisions.content },
     ...activityRecords,
     ...recoveryRecords
   ];
@@ -148,7 +151,7 @@ async function loadAthleteContext(token, payload, env) {
     recent_recovery_records: recovery
   };
   const shaMap = {
-    profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha,
+    profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha, decisions: decisions.sha,
     activities: activityRecords.map(x => x.sha), recovery: recoveryRecords.map(x => x.sha),
     privacy_policy: PRIVACY_POLICY_VERSION,
     selected_fragment_hashes: protectedContext.context.map(x => x.content_hash || null)
@@ -157,6 +160,7 @@ async function loadAthleteContext(token, payload, env) {
     context,
     sha: await sha256(JSON.stringify(shaMap)),
     sources: {
+      cohort_date_count: dates.length,
       activity_file_count: activityRecords.length,
       recovery_file_count: recoveryRecords.length,
       selected_fragment_count: protectedContext.selected_count,
