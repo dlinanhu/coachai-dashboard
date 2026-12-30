@@ -69,7 +69,7 @@ test("integration: health-sensitive sections remain excluded without explicit ru
     cohort_dates: ["2026-12-30"]
   });
   assert.ok(!protectedResult.context.some(x => x.section === "3. Estado de running / CACOS"));
-  assert.ok(protectedResult.context.some(x => x.section === "8. Prioridad operativa"));
+  assert.ok(!protectedResult.context.some(x => x.section === "8. Prioridad operativa"));
 });
 
 test("integration: biometric sections fail closed unless server authorization is explicitly enabled", async () => {
