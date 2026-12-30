@@ -184,17 +184,19 @@ export function validateContextForTransmission(fragments, options = {}) {
   return true;
 }
 /**
- * Preflight upper bound for serialized request size.
- * UTF-8 byte length is used as a hard upper bound on byte-oriented tokenizers;
- * add message framing overhead. It is intentionally stricter than a tokenizer
- * estimate and must not be described as an exact token count.
+ * Conservative preflight estimate for serialized request size.
+ * This is a heuristic, not a tokenizer. UTF-8 bytes / 2 intentionally
+ * overestimates typical Spanish/JSON token density while leaving room for
+ * useful prompts and cohort data under the configured TPM ceiling.
+ * The configured safety margin remains the protection against estimation
+ * error and provider-side tokenization differences.
  */
 export function estimateInputTokens(messages) {
   if (!Array.isArray(messages)) throw new Error("INVALID_MESSAGES");
   const serialized = JSON.stringify(messages);
   const bytes = new TextEncoder().encode(serialized).length;
   const messageOverhead = messages.length * 8;
-  return bytes + messageOverhead;
+  return Math.ceil(bytes / 2) + messageOverhead;
 }
 
 /**
