@@ -46,3 +46,10 @@ test("dashboard inline JavaScript parses successfully", () => {
   assert.ok(scripts.length > 0, "expected an inline dashboard script");
   for (const source of scripts) new vm.Script(source);
 });
+
+test("latest-session payload is compact and trend payload retains the full cohort", () => {
+  assert.match(worker, /latest_session: sortedSessions\[sortedSessions\.length - 1\] \|\| null/);
+  assert.match(worker, /previous_comparable_sessions: sortedSessions\.slice\(0, -1\)\.slice\(-5\)\.reverse\(\)/);
+  assert.match(worker, /sessions: sortedSessions/);
+  assert.match(worker, /analysisType === "latest_session"/);
+});
