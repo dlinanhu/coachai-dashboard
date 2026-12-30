@@ -6,6 +6,8 @@ import {
   findActivityCandidate,
   createFragment,
   validateContextForTransmission,
+  applyPrivacyPolicy,
+  classifySensitivity,
   estimateInputTokens,
   calculateTokenBudget,
   reduceSecondaryContext,
@@ -230,4 +232,51 @@ test("dynamic selection returns explicit status and accurate selected counts", (
   assert.equal(result.status, "selected");
   assert.equal(result.selected_count, 1);
   assert.equal(result.excluded_count, 1);
+});
+
+test("privacy classifier identifies identifier, health, biometric, sport and unknown content", () => {
+  assert.equal(classifySensitivity("Garmin activity ID: 123").sensitivity, "identifier");
+  assert.equal(classifySensitivity("Diagnóstico y dolor tibial").sensitivity, "health_sensitive");
+  assert.equal(classifySensitivity("HRV nocturna 33 ms").sensitivity, "biometric");
+  assert.equal(classifySensitivity("Potencia media 90 W").sensitivity, "public_sport_context");
+  assert.equal(classifySensitivity("texto sin clasificar").sensitivity, "unknown");
+});
+
+test("privacy policy allows public sport context and permanently authorized biometrics", () => {
+  const sport = selectionFragment({ content: "Potencia media 90 W", sensitivity: "public_sport_context", transmission_policy: "allow" });
+  const bio = selectionFragment({ content: "HRV 33 ms", sensitivity: "biometric", transmission_policy: "allow" });
+  const result = applyPrivacyPolicy([sport, bio], { authorization: { biometric: { granted: true, permanent: true, scope: "sports_analysis" } } });
+  assert.equal(result.allowed.length, 2);
+  assert.equal(result.decisions[1].reason, "PERMANENT_BIOMETRIC_AUTHORIZATION");
+});
+
+test("privacy policy excludes identifiers, clinical text and unknown content", () => {
+  const fragments = [
+    selectionFragment({ content: "Garmin activity ID: 123" }),
+    selectionFragment({ content: "Dolor tibial y tratamiento" }),
+    selectionFragment({ content: "texto sin clasificar" })
+  ];
+  const result = applyPrivacyPolicy(fragments);
+  assert.equal(result.allowed.length, 0);
+  assert.equal(result.excluded_count, 3);
+});
+
+test("personal data requires verified minimization", () => {
+  const fragment = selectionFragment({ content: "Preferencia: entrenar por la mañana", sensitivity: "personal", transmission_policy: "minimize", minimization_verified: true, minimized_content: "Disponibilidad deportiva: mañana" });
+  const result = applyPrivacyPolicy([fragment]);
+  assert.equal(result.allowed[0].content, "Disponibilidad deportiva: mañana");
+  assert.equal(result.allowed[0].privacy_action, "minimized");
+});
+
+test("health rule requires exact purpose-bound approval and minimal representation", () => {
+  const fragment = selectionFragment({ source_path: "director/current.md", content: "Restricción clínica vigente", sensitivity: "health_sensitive", transmission_policy: "requires_explicit_approval", content_hash: "health-hash", minimal_operational_rule: true, minimized_content: "No recomendar progresión de impacto sin confirmar autorización vigente." });
+  assert.equal(applyPrivacyPolicy([fragment]).allowed.length, 0);
+  const result = applyPrivacyPolicy([fragment], { authorization: { health_rule: { approved: true, valid: true, purpose: "sports_analysis", source_path: "director/current.md", content_hash: "health-hash" } } });
+  assert.equal(result.allowed.length, 1);
+  assert.equal(result.allowed[0].privacy_action, "minimized");
+});
+
+test("transmission validation fails closed for unauthorized biometric fragments", () => {
+  const fragment = selectionFragment({ content: "HRV 33 ms", sensitivity: "biometric", transmission_policy: "allow" });
+  assert.throws(() => validateContextForTransmission([fragment]), /CONTEXT_TRANSMISSION_BLOCKED/);
 });
