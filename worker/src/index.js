@@ -48,32 +48,6 @@ async function fetchPromptFile(token, path) {
 }
 
 
-async function fetchLatestSessionContext(token, sessionDate) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(sessionDate || ""))) return null;
-  const compactDate = sessionDate.replace(/-/g, "");
-  const directoryUrl = `https://api.github.com/repos/${PROMPT_REPO}/contents/${PROMPT_PATHS.activitiesDirectory}?ref=${PROMPT_REF}`;
-  const response = await fetch(directoryUrl, {
-    headers: {
-      "Authorization": "Bearer " + token.trim(),
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "CoachAI-Worker"
-    }
-  });
-  if (!response.ok) {
-    const detail = (await response.text()).slice(0, 300);
-    throw new Error("GITHUB_CONTEXT_INDEX_HTTP_" + response.status + (detail ? ": " + detail : ""));
-  }
-  const files = await response.json();
-  const candidate = Array.isArray(files)
-    ? files.find(file => file.type === "file" && file.name.startsWith(compactDate + "_") && file.name.endsWith("_coachai_analysis_context.json"))
-    : null;
-  if (!candidate) return null;
-  const file = await fetchPromptFile(token, candidate.path);
-  return { data: JSON.parse(file.content), sha: file.sha, path: candidate.path };
-}
-
-
 function extractSections(markdown, headings, maxChars = 7000) {
   const blocks = String(markdown || "").split(/(?=^## )/m);
   const selected = blocks.filter(block => headings.some(heading => block.startsWith("## " + heading)));
@@ -416,11 +390,14 @@ export default {
           "=== REGLAS DE ÚLTIMA SESIÓN ===",
           "Usa la fecha máxima de la cohorte. Compara solo con hasta cinco sesiones anteriores del mismo arreglo; informa fechas, n válido y diferencias cuantificadas. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w. No prescribas cambios de carga a partir de descriptivos.",
           "",
+          "=== PROMPT ÚLTIMA SESIÓN ===",
+          prompts.latest,
+          "",
           "=== PROMPT EVOLUCIÓN Y TENDENCIAS ===",
           prompts.analysis,
           "",
           "=== CONTEXTO DEL ATLETA DESDE ATHLETEPROFILE ===",
-          prompts.daily,
+          JSON.stringify(athleteContext.context),
           "",
           "=== ESTÁNDAR METODOLÓGICO ===",
           "ESTÁNDAR METODOLÓGICO ESENCIAL:",
@@ -507,7 +484,7 @@ export default {
       trend_prompt_version: prompts.analysisSha,
       standard_version: prompts.standardSha,
       daily_prompt_version: prompts.dailySha,
-      session_context_version: deepSessionContext?.sha || null
+      athlete_context_version: athleteContext.sha,\n      athlete_context_sources: athleteContext.sources
     };
 
     const cacheRequest = new Request("https://coachai-cache.invalid/" + cacheKey, { method: "GET" });
