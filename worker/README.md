@@ -45,7 +45,7 @@ La fuente oficial es el repositorio privado `dlinanhu/athleteProfile`. El Worker
 - `director/01_PLAYBOOK.md`: principios de decisión del Director Deportivo.
 - Últimas fichas disponibles de la disciplina y registros recientes de `recovery/`.
 
-El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. Se incluyen hasta tres fichas recientes de actividad y dos registros de recuperación; los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias. Los documentos estables se recortan a sus secciones pertinentes para limitar tokens. No se envía el repositorio completo ni se depende de un JSON de contexto manual fechado.
+El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. Se incluyen hasta dos fichas recientes de actividad y un registro de recuperación; los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias. Los documentos estables se recortan a sus secciones pertinentes para limitar tokens. No se envía el repositorio completo ni se depende de un JSON de contexto manual fechado.
 
 La huella SHA del conjunto de documentos y registros forma parte de la clave de caché y se devuelve como `athlete_context_version`, junto con las rutas de actividad y recuperación consultadas. Si no se puede leer el contexto requerido, el Worker falla de forma explícita y no genera un análisis sin contexto.
 
