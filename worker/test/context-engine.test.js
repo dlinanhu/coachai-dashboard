@@ -123,7 +123,7 @@ test("secondary context reduction removes optional context without touching anal
 });
 
 test("request budget applies a separate per-request ceiling", () => {
-  const messages = [{ role: "user", content: "x".repeat(6000) }];
+  const messages = [{ role: "user", content: "x".repeat(12000) }];
   const budget = calculateTokenBudget(messages, {
     tpmLimit: 8000,
     safetyMargin: 1000,
