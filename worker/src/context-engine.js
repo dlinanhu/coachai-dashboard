@@ -136,25 +136,62 @@ export function validateContextForTransmission(fragments) {
 }
 
 /**
- * Conservative preflight budget for providers enforcing tokens-per-minute.
- * UTF-8 bytes / 3 intentionally overestimates typical tokenization for mixed
- * Spanish/JSON content. This is a guardrail, not an exact tokenizer.
+ * Preflight upper bound for serialized request size.
+ * UTF-8 byte length is used as a hard upper bound on byte-oriented tokenizers;
+ * add message framing overhead. It is intentionally stricter than a tokenizer
+ * estimate and must not be described as an exact token count.
  */
 export function estimateInputTokens(messages) {
   if (!Array.isArray(messages)) throw new Error("INVALID_MESSAGES");
   const serialized = JSON.stringify(messages);
   const bytes = new TextEncoder().encode(serialized).length;
-  return Math.ceil(bytes / 3);
+  const messageOverhead = messages.length * 8;
+  return bytes + messageOverhead;
+}
+
+/**
+ * Reduce only secondary AthleteProfile context. The analytical cohort,
+ * filters, statistics and methodological prompts are never modified.
+ */
+export function reduceSecondaryContext(context, maxBytes) {
+  const clone = JSON.parse(JSON.stringify(context || {}));
+  const measure = value => new TextEncoder().encode(JSON.stringify(value)).length;
+  const removed = [];
+  const drop = (path, getter, setter) => {
+    if (getter()) { setter(); removed.push(path); }
+  };
+
+  const fits = () => measure(clone) <= maxBytes;
+  if (fits()) return { context: clone, removed, fits: true };
+
+  // Remove the least essential contextual material first; keep core analysis untouched.
+  drop("recent_recovery_records", () => clone.recent_recovery_records,
+    () => { delete clone.recent_recovery_records; });
+  if (!fits()) drop("recent_activity_records[1+]", () => Array.isArray(clone.recent_activity_records) && clone.recent_activity_records.length > 1,
+    () => { clone.recent_activity_records = clone.recent_activity_records.slice(0, 1); });
+  if (!fits()) drop("stable_and_operational.coaching_principles", () => clone.stable_and_operational?.coaching_principles,
+    () => { delete clone.stable_and_operational.coaching_principles; });
+  if (!fits()) drop("stable_and_operational.season_plan", () => clone.stable_and_operational?.season_plan,
+    () => { delete clone.stable_and_operational.season_plan; });
+  if (!fits()) drop("stable_and_operational.athlete_profile", () => clone.stable_and_operational?.athlete_profile,
+    () => { delete clone.stable_and_operational.athlete_profile; });
+  if (!fits()) drop("stable_and_operational.current_state", () => clone.stable_and_operational?.current_state,
+    () => { delete clone.stable_and_operational.current_state; });
+  if (!fits()) drop("recent_activity_records", () => clone.recent_activity_records,
+    () => { delete clone.recent_activity_records; });
+
+  return { context: clone, removed, fits: fits() };
 }
 
 export function calculateTokenBudget(messages, options = {}) {
   const tpmLimit = Number(options.tpmLimit ?? 8000);
   const safetyMargin = Number(options.safetyMargin ?? 1000);
   const maxOutputTokens = Number(options.maxOutputTokens ?? 1200);
+  const requestLimit = Number(options.requestLimit ?? 6000);
 
-  if (![tpmLimit, safetyMargin, maxOutputTokens].every(Number.isFinite) ||
+  if (![tpmLimit, safetyMargin, maxOutputTokens, requestLimit].every(Number.isFinite) ||
       tpmLimit <= 0 || safetyMargin < 0 || maxOutputTokens <= 0 ||
-      safetyMargin >= tpmLimit || maxOutputTokens >= tpmLimit) {
+      safetyMargin >= tpmLimit || maxOutputTokens >= tpmLimit || requestLimit <= 0) {
     throw new Error("INVALID_TOKEN_BUDGET_CONFIG");
   }
 
@@ -168,8 +205,7 @@ export function calculateTokenBudget(messages, options = {}) {
     estimated_total_tokens: estimatedTotalTokens,
     tpm_limit: tpmLimit,
     safety_margin: safetyMargin,
-    usable_budget: usableTpmBudget,
-    fits: estimatedTotalTokens <= usableTpmBudget
+    usable_budget: Math.min(usableTpmBudget, requestLimit),
+    fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)
   };
 }
-
