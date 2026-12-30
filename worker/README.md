@@ -98,3 +98,10 @@ Si la solicitud excede el presupuesto, el Worker reduce únicamente el contexto 
 - El dashboard integra el widget Turnstile; el Worker valida el token con `TURNSTILE_SECRET`.
 - Configurar límites de gasto y alertas en el proveedor de IA antes de habilitar el servicio públicamente.
 - Aplicar una política de rate limiting en Cloudflare antes de producción para limitar solicitudes repetidas desde un mismo origen/IP.
+
+
+## Privacidad y transmisión (Fase 2 — Paso 3)
+
+El módulo `context-engine.js` incorpora `classifySensitivity()` y `applyPrivacyPolicy()` como controles puros previos a la serialización. El motor clasifica contenido por sensibilidad y aplica `allow`, `minimize`, `requires_explicit_approval` y `exclude`. La biometría requiere autorización permanente de servidor limitada a análisis deportivo; la información personal requiere minimización verificada; una regla operativa de salud requiere aprobación exacta vinculada a fuente, hash y finalidad. Identificadores y contenido desconocido se excluyen. Las decisiones devuelven hash, acción, motivo y versión de política, sin copiar contenido excluido.
+
+El cableado de estos controles en la ruta efectiva de `loadAthleteContext()` y la validación independiente del payload principal se completa en el Paso 4; este paso implementa y prueba las reglas de privacidad sin confiar en autorizaciones enviadas por el navegador.
