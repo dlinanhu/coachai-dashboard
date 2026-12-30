@@ -63,14 +63,18 @@ El Worker mantiene los prompts en memoria durante un máximo de cinco minutos po
 
 ## Presupuesto de tokens del proveedor
 
-Antes de llamar a Groq, el Worker estima de forma conservadora los tokens de entrada a partir del JSON serializado de los mensajes y suma la reserva de salida configurada. La estimación usa bytes UTF-8 / 3; es una barrera preventiva, no sustituye al tokenizer oficial del modelo.
+Antes de llamar a Groq, el Worker aplica un límite preventivo al tamaño serializado de los mensajes. La medida usa bytes UTF-8 más una reserva por estructura de mensajes; es una cota superior operativa, no un conteo exacto del tokenizer de Groq ni una predicción del consumo real.
 
 Variables:
-- `AI_TPM_LIMIT`: límite de tokens por minuto configurado para el modelo (por defecto 8000).
-- `AI_TPM_SAFETY_MARGIN`: margen de seguridad reservado (por defecto 1000).
-- `AI_MAX_TOKENS`: reserva máxima de tokens de salida (1200 en `wrangler.toml`).
+- `AI_TPM_LIMIT`: cuota de tokens por minuto configurada para el modelo (8000 por defecto).
+- `AI_TPM_SAFETY_MARGIN`: margen reservado (1000 por defecto).
+- `AI_REQUEST_TOKEN_BUDGET`: techo local por solicitud, independiente de la cuota compartida por minuto (7000 por defecto).
+- `AI_MAX_TOKENS`: reserva máxima de salida (1200 por defecto).
 
-La solicitud se bloquea antes de llamar al proveedor si la estimación de entrada más la reserva de salida supera el presupuesto utilizable. El bloqueo devuelve `TOKEN_BUDGET_EXCEEDED`; no recorta datos de la cohorte. La reducción semántica del contexto corresponde a la selección dinámica posterior del Context Engine.
+El presupuesto efectivo es el menor entre `AI_TPM_LIMIT - AI_TPM_SAFETY_MARGIN` y `AI_REQUEST_TOKEN_BUDGET`. La cuota TPM del proveedor es compartida con otras solicitudes y consumidores de la misma cuenta; este control local no implementa un rate limiter distribuido ni garantiza disponibilidad de cuota.
+
+Si la solicitud excede el presupuesto, el Worker reduce únicamente el contexto secundario de AthleteProfile, en orden de menor prioridad. No recorta sesiones, filtros, estadísticas, definición de cohorte ni prompts metodológicos. Si aun así no cabe, bloquea la llamada con `TOKEN_BUDGET_EXCEEDED`.
+
 
 ## Seguridad y pendientes antes de producción
 
