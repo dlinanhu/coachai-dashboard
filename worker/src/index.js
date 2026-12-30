@@ -4,7 +4,6 @@ const PROMPT_PATHS = {
   analysis: "standards/p_analisis_dashboard.md",
   latest: "standards/p_analisis_ultima_sesion.md",
   standard: "standards/analytics_translator_sports_insights.md",
-  daily: "standards/p_analisis_del_dia.md",
   activitiesDirectory: "Activities/bicicleta"
 };
 
@@ -77,7 +76,7 @@ async function loadAthleteContext(token, payload) {
     : sport.includes("swim") ? "Activities/natacion"
     : sport.includes("strength") ? "Activities/fuerza"
     : "Activities/bicicleta";
-  const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d)))].sort();
+  const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   const relevantDates = dates.slice(-3).reverse();
   const [profile, current, season, playbook, activityFiles, recoveryFiles] = await Promise.all([
     fetchPromptFile(token, "athlete_profile.md"),
@@ -93,7 +92,7 @@ async function loadAthleteContext(token, payload) {
     return activityFiles.find(file => file.name.startsWith(prefix) && file.name.endsWith(".md"));
   }).filter(Boolean);
   const recoveryDates = recoveryFiles
-    .map(file => ({ file, match: file.name.match(/(20\\d{2}-\\d{2}-\\d{2})/) }))
+    .map(file => ({ file, match: file.name.match(/(20\d{2}-\d{2}-\d{2})/) }))
     .filter(x => x.match && (!dates.length || x.match[1] <= dates[dates.length - 1]))
     .sort((a, b) => b.match[1].localeCompare(a.match[1]))
     .slice(0, 2);
@@ -141,19 +140,16 @@ async function loadPromptBundle(env) {
   if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
   if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
 
-  const [analysis, latest, standard, daily] = await Promise.all([
+  const [analysis, latest, standard] = await Promise.all([
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.analysis),
     fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.latest),
-    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard),
-    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.daily)
+    fetchPromptFile(env.PROMPTS_GITHUB_TOKEN, PROMPT_PATHS.standard)
   ]);
 
   promptBundleCache = {
     analysis: analysis.content,
     latest: latest.content,
     standard: standard.content,
-    daily: daily.content,
-    dailySha: daily.sha,
     analysisSha: analysis.sha,
     latestSha: latest.sha,
     standardSha: standard.sha
@@ -360,7 +356,6 @@ export default {
       latestSessionPrompt: prompts.latestSha,
       trendPrompt: prompts.analysisSha,
       standard: prompts.standardSha,
-      daily: prompts.dailySha,
       athleteContext: athleteContext.sha,
       model: env.AI_MODEL
     }));
@@ -483,7 +478,6 @@ export default {
       latest_prompt_version: prompts.latestSha,
       trend_prompt_version: prompts.analysisSha,
       standard_version: prompts.standardSha,
-      daily_prompt_version: prompts.dailySha,
       athlete_context_version: athleteContext.sha,\n      athlete_context_sources: athleteContext.sources
     };
 
