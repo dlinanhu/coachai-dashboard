@@ -60,7 +60,7 @@ test("integration: health-sensitive sections remain excluded without explicit ru
   const record = {
     path: "director/02_CURRENT_STATE.md",
     sha: "current-sha",
-    content: "# Current State\n\n## 3. Estado de running / CACOS\nLesión tibial y dolor; mantener restricciones clínicas.\n\n## 8. Prioridad operativa\nConsolidar la tolerancia y sostener capacidad deportiva."
+    content: "# Current State\n\n## 3. Estado de running / CACOS\nLesión tibial y dolor; mantener restricciones clínicas.\n\n## 8. Prioridad operativa\nConsolidar la tolerancia y sostener capacidad de entrenamiento."
   };
   const fragments = await buildAthleteFragments([record], { sport: "running" });
   const protectedResult = selectAndProtectAthleteContext(fragments, {
