@@ -432,12 +432,8 @@ export default {
       "2. Comparabilidad antes de calcular",
       "3. Estadística descriptiva mínima",
       "4. Tendencia matemática",
-      "5. Niveles de evidencia y lenguaje",
-      "6. Interpretación específica del deporte",
-      "8. Estructura del insight del dashboard",
-      "9. Calidad de datos y ausencia de información",
-      "10. Validación y trazabilidad"
-    ], 6500),
+      "9. Calidad de datos y ausencia de información"
+    ], 4200),
       "",
       analysisType === "latest_session"
         ? "Usa la fecha máxima de la cohorte. Compara solo con hasta cinco sesiones anteriores del mismo arreglo. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w."
