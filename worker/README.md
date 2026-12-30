@@ -45,9 +45,9 @@ La fuente oficial es el repositorio privado `dlinanhu/athleteProfile`. El Worker
 - `director/01_PLAYBOOK.md`: principios de decisión del Director Deportivo.
 - Últimas fichas disponibles de la disciplina y registros recientes de `recovery/`.
 
-El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. Se incluyen hasta dos fichas recientes de actividad y un registro de recuperación; los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias. Los documentos estables se recortan a sus secciones pertinentes para limitar tokens. No se envía el repositorio completo ni se depende de un JSON de contexto manual fechado.
+El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. El Worker extrae secciones de los documentos reales, construye fragmentos con procedencia, SHA, referencia, categoría, estado, sensibilidad, política y hash de contenido, y aplica selección y privacidad antes de serializar. Las secciones no se recortan por primeras líneas ni por un límite silencioso de caracteres. Si hay varias fichas de actividad para la misma fecha, la carga falla de forma controlada en lugar de elegir una arbitrariamente. Los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias.
 
-La huella SHA del conjunto de documentos y registros forma parte de la clave de caché y se devuelve como `athlete_context_version`, junto con las rutas de actividad y recuperación consultadas. Si no se puede leer el contexto requerido, el Worker falla de forma explícita y no genera un análisis sin contexto.
+La huella SHA del conjunto de documentos, registros, fragmentos seleccionados y versión de política forma parte de la clave de caché y se devuelve como `athlete_context_version`. La respuesta pública solo expone conteos de archivos/fragmentos; no devuelve rutas internas de AthleteProfile. Si no se puede leer o seleccionar el contexto requerido, el Worker falla de forma explícita y no genera un análisis sin contexto.
 
 ### Acceso seguro a AthleteProfile
 
@@ -105,3 +105,14 @@ Si la solicitud excede el presupuesto, el Worker reduce únicamente el contexto 
 El módulo `context-engine.js` incorpora `classifySensitivity()` y `applyPrivacyPolicy()` como controles puros previos a la serialización. El motor clasifica contenido por sensibilidad y aplica `allow`, `minimize`, `requires_explicit_approval` y `exclude`. La biometría requiere autorización permanente de servidor limitada a análisis deportivo; la información personal requiere minimización verificada; una regla operativa de salud requiere aprobación exacta vinculada a fuente, hash y finalidad. Identificadores y contenido desconocido se excluyen. Las decisiones devuelven hash, acción, motivo y versión de política, sin copiar contenido excluido.
 
 El cableado de estos controles en la ruta efectiva de `loadAthleteContext()` y la validación independiente del payload principal se completa en el Paso 4; este paso implementa y prueba las reglas de privacidad sin confiar en autorizaciones enviadas por el navegador.
+
+
+### Integración de fragmentos y privacidad — Fase 2, Paso 4
+
+`worker/src/athlete-context.js` transforma los documentos Markdown descargados de AthleteProfile en fragmentos por sección. Cada fragmento conserva `source_path`, `source_sha`, `source_ref`, `section`, `category`, `sport`, `record_date`, `status`, `priority`, `relevance_reason`, `sensitivity`, `transmission_policy`, `content_hash` y `content`.
+
+La ruta efectiva es: descarga → extracción de secciones → clasificación → selección dinámica → política de privacidad → contexto serializado. El filtro de privacidad se aplica antes de construir los mensajes enviados al proveedor. Las secciones con identificadores, contenido clínico o sensibilidad desconocida se excluyen. El contenido personal se excluye mientras no exista una minimización verificable. La regla de salud no se transmite porque esta integración no configura aprobaciones clínicas específicas.
+
+La biometría permanece bloqueada por defecto. Para habilitarla se requiere configurar en el entorno del Worker `ATHLETE_BIOMETRIC_AUTHORIZED=true`, además de mantener la autorización documentada y limitar el uso a `sports_analysis`. No se acepta autorización desde el payload del navegador. Sin esa variable, los fragmentos biométricos se excluyen.
+
+Las pruebas de integración usan una estructura de actividad basada en una ficha real de AthleteProfile, verifican metadata obligatoria y comprueban que IDs/UUID y secciones clínicas no llegan al contexto autorizado. Estas pruebas no llaman a Groq ni transmiten información personal real.
