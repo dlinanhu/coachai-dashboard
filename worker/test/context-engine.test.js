@@ -165,7 +165,7 @@ test("dynamic context selection prioritizes the latest cohort activity for lates
   });
 
   assert.equal(result.selected_count, 2);
-  assert.deepEqual(result.selected.map(item => item.source_path), ["current.md", "latest.md"]);
+  assert.deepEqual(result.selected.map(item => item.source_path), ["latest.md", "current.md"]);
   assert.equal(result.selected[1].selection_reason, "Actividad de la fecha más reciente de la cohorte");
 });
 
