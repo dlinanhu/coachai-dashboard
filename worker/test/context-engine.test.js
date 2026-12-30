@@ -70,7 +70,8 @@ test("token budget accepts requests within the usable TPM budget", () => {
   const budget = calculateTokenBudget([{ role: "user", content: "dato" }], {
     tpmLimit: 8000,
     safetyMargin: 1000,
-    maxOutputTokens: 1200
+    maxOutputTokens: 1200,
+    requestLimit: 7000
   });
   assert.equal(budget.usable_budget, 7000);
   assert.equal(budget.reserved_output_tokens, 1200);
