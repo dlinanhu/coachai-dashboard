@@ -36,23 +36,33 @@ export function resolveSportFolder(sport) {
 export function extractMarkdownSections(markdown, predicate) {
   const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
   const sections = [];
-  let current = null;
+  const active = [];
 
   for (const line of lines) {
     const match = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (match) {
       const level = match[1].length;
-      if (current && level <= current.level) {
-        sections.push(current);
-        current = null;
+
+      // A heading closes the previous section at the same or a higher level.
+      while (active.length && active[active.length - 1].level >= level) {
+        active.pop();
       }
-      if (!current) current = { level, heading: match[2].trim(), content: line };
-      else current.content += "\n" + line;
-    } else if (current) {
-      current.content += "\n" + line;
+
+      // Parent sections retain the complete content of their child sections.
+      for (const section of active) section.content += "\n" + line;
+
+      const section = {
+        level,
+        heading: match[2].trim(),
+        content: line
+      };
+      sections.push(section);
+      active.push(section);
+    } else {
+      for (const section of active) section.content += "\n" + line;
     }
   }
-  if (current) sections.push(current);
+
   return typeof predicate === "function" ? sections.filter(predicate) : sections;
 }
 
