@@ -1,3 +1,5 @@
+import { calculateTokenBudget } from "./context-engine.js";
+
 const PROMPT_REPO = "dlinanhu/athleteProfile";
 const PROMPT_REF = "main";
 const PROMPT_PATHS = {
@@ -420,6 +422,26 @@ export default {
             athlete_context: athleteContext.context
           })
         ].join("\n");
+        const messages = [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ];
+        const parsePositiveInteger = (value, fallback) => {
+          const parsed = Number.parseInt(value, 10);
+          return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+        };
+        const tokenBudget = calculateTokenBudget(messages, {
+          tpmLimit: parsePositiveInteger(env.AI_TPM_LIMIT, 8000),
+          safetyMargin: Number.parseInt(env.AI_TPM_SAFETY_MARGIN ?? "1000", 10),
+          maxOutputTokens: parsePositiveInteger(env.AI_MAX_TOKENS, 1200)
+        });
+        if (!tokenBudget.fits) {
+          const error = new Error("TOKEN_BUDGET_EXCEEDED");
+          error.code = "TOKEN_BUDGET_EXCEEDED";
+          error.budget = tokenBudget;
+          throw error;
+        }
+
         upstream = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: {
@@ -428,9 +450,9 @@ export default {
           },
           body: JSON.stringify({
             model: env.AI_MODEL,
-            messages: [{ role: "system", content: system }, { role: "user", content: user }],
+            messages,
             temperature: 0.2,
-            max_tokens: 2200
+            max_tokens: tokenBudget.reserved_output_tokens
           })
         });
       } catch {
@@ -462,6 +484,15 @@ export default {
       latestAnalysis = analyses.latest;
       trendAnalysis = analyses.trend;
     } catch (error) {
+      if (error?.code === "TOKEN_BUDGET_EXCEEDED") {
+        return json({
+          error: "El contexto seleccionado supera el presupuesto seguro de tokens. Se requiere reducir el contexto antes de generar el análisis.",
+          diagnostic: "TOKEN_BUDGET_EXCEEDED",
+          estimated_input_tokens: error.budget.estimated_input_tokens,
+          reserved_output_tokens: error.budget.reserved_output_tokens,
+          usable_budget: error.budget.usable_budget
+        }, 413, cors);
+      }
       return json({ error: String(error?.message || "No se pudieron generar ambos análisis.") }, 502, cors);
     }
 
