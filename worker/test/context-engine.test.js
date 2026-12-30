@@ -305,11 +305,11 @@ test("fragment-array budget reduction removes the final oversized secondary frag
 test("fragment-array budget reduction preserves higher-priority fragments when they fit", () => {
   const context = {
     stable_and_operational: [
-      { category: "stable", priority: 1, content: "low".repeat(30) },
-      { category: "decision", priority: 80, content: "high".repeat(30) }
+      { category: "stable", priority: 1, content: "L".repeat(300) },
+      { category: "decision", priority: 80, content: "high" }
     ]
   };
-  const reduced = reduceSecondaryContext(context, 180);
+  const reduced = reduceSecondaryContext(context, 120);
   assert.equal(reduced.fits, true);
   assert.equal(reduced.context.stable_and_operational.length, 1);
   assert.equal(reduced.context.stable_and_operational[0].priority, 80);
