@@ -95,7 +95,17 @@ test("integration: section boundaries preserve safe sibling sections and their h
   const record = {
     path: "director/02_CURRENT_STATE.md",
     sha: "current-sha",
-    content: "# Current State\\nIntro general de estado.\\n\\n## 3. Estado de running / CACOS\\nLesión tibial y dolor; mantener restricciones clínicas.\\n\\n## 8. Prioridad operativa\\nConsolidar la tolerancia y sostener capacidad de entrenamiento.\\n\\n### Criterio de seguimiento\\nObservar la respuesta del entrenamiento."
+    content: `# Current State
+Intro general de estado.
+
+## 3. Estado de running / CACOS
+Lesión tibial y dolor; mantener restricciones clínicas.
+
+## 8. Prioridad operativa
+Consolidar la tolerancia y sostener capacidad de entrenamiento.
+
+### Criterio de seguimiento
+Observar la respuesta del entrenamiento.`
   };
   const fragments = await buildAthleteFragments([record], { sport: "running" });
   const clinical = fragments.find(x => x.section === "3. Estado de running / CACOS");
