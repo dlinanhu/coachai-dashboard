@@ -242,7 +242,7 @@ export function selectRelevantContext(fragments, options = {}) {
 
   const sport = options.sport ? String(options.sport).trim().toLowerCase() : null;
   const dates = [...new Set((options.cohort_dates || []).filter(date =>
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))
+    /^\d{4}-\d{2}-\d{2}$/.test(String(date))
   ))].sort();
   const latestDate = dates[dates.length - 1] || null;
   const dateSet = new Set(dates);
