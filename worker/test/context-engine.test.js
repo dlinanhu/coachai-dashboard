@@ -5,7 +5,9 @@ import {
   extractMarkdownSections,
   findActivityCandidate,
   createFragment,
-  validateContextForTransmission
+  validateContextForTransmission,
+  estimateInputTokens,
+  calculateTokenBudget
 } from "../src/context-engine.js";
 
 test("sport mapping is explicit and rejects unknown sports", () => {
@@ -54,4 +56,41 @@ test("fragment contract is complete and unknown/sensitive content fails closed",
   assert.equal(validateContextForTransmission([fragment]), true);
   assert.throws(() => createFragment({ ...base, sensitivity: "health_sensitive", transmission_policy: "exclude" }));
   assert.throws(() => createFragment({ ...base, sensitivity: "unknown", transmission_policy: "exclude" }));
+});
+
+
+test("token estimator returns a conservative positive estimate", () => {
+  const estimate = estimateInputTokens([{ role: "user", content: "Potencia media: 90 W" }]);
+  assert.ok(Number.isInteger(estimate));
+  assert.ok(estimate > 0);
+});
+
+test("token budget accepts requests within the usable TPM budget", () => {
+  const budget = calculateTokenBudget([{ role: "user", content: "dato" }], {
+    tpmLimit: 8000,
+    safetyMargin: 1000,
+    maxOutputTokens: 1200
+  });
+  assert.equal(budget.usable_budget, 7000);
+  assert.equal(budget.reserved_output_tokens, 1200);
+  assert.equal(budget.fits, true);
+});
+
+test("token budget blocks requests that exceed the usable TPM budget", () => {
+  const messages = [{ role: "user", content: "x".repeat(18000) }];
+  const budget = calculateTokenBudget(messages, {
+    tpmLimit: 8000,
+    safetyMargin: 1000,
+    maxOutputTokens: 1200
+  });
+  assert.equal(budget.fits, false);
+  assert.ok(budget.estimated_total_tokens > budget.usable_budget);
+});
+
+test("token budget rejects invalid provider configuration", () => {
+  assert.throws(() => calculateTokenBudget([], {
+    tpmLimit: 8000,
+    safetyMargin: 8000,
+    maxOutputTokens: 1200
+  }), /INVALID_TOKEN_BUDGET_CONFIG/);
 });
