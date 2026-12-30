@@ -421,24 +421,33 @@ export default {
         : "Analiza la cohorte completa. OLS solo con fechas reales y al menos cinco observaciones válidas. Informa n válido, pendiente, cambio estimado y R² cuando corresponda. R² no implica causalidad."
     ].join("\n");
 
-    const userData = {
-      dataset_version: payload.dataset?.version || "unknown",
-      filters: payload.filters,
-      cohort: payload.cohort,
-      sessions: [...payload.sessions].sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))),
-      statistics: payload.statistics,
-      data_quality: payload.data_quality,
-      context_secondary: payload.context_secondary || [],
-      athlete_context: athleteContext.context
-    };
+    const sortedSessions = [...payload.sessions].sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+    const userData = analysisType === "latest_session"
+      ? {
+          dataset_version: payload.dataset?.version || "unknown",
+          filters: payload.filters,
+          cohort: payload.cohort,
+          latest_session: sortedSessions[sortedSessions.length - 1] || null,
+          previous_comparable_sessions: sortedSessions.slice(0, -1).slice(-5).reverse(),
+          statistics: payload.statistics,
+          data_quality: payload.data_quality
+        }
+      : {
+          dataset_version: payload.dataset?.version || "unknown",
+          filters: payload.filters,
+          cohort: payload.cohort,
+          sessions: sortedSessions,
+          statistics: payload.statistics,
+          data_quality: payload.data_quality
+        };
     const buildMessages = context => [
       { role: "system", content: system },
       { role: "user", content: [
         analysisType === "latest_session"
           ? "Analiza la última sesión y compárala con hasta cinco sesiones anteriores de esta cohorte."
           : "Analiza la evolución de toda la cohorte y sus estadísticas.",
-        "La cohorte tiene exactamente " + payload.sessions.length + " sesiones. Respeta filtros, fechas, n válido y limitaciones.",
-        JSON.stringify({ ...userData, athlete_context: context })
+        "La cohorte original tiene exactamente " + payload.sessions.length + " sesiones. Respeta filtros, fechas, n válido y limitaciones.",
+        JSON.stringify({ ...userData, context_secondary: payload.context_secondary || [], athlete_context: context })
       ].join("\n") }
     ];
 
