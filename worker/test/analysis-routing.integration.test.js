@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const worker = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../../index.html", import.meta.url), "utf8");
@@ -36,4 +37,12 @@ test("each dashboard action renders only its own returned analysis", () => {
   assert.match(dashboard, /result\.innerHTML=renderMarkdown\(body\.analysis\)/);
   assert.doesNotMatch(dashboard, /body\.latest_analysis/);
   assert.doesNotMatch(dashboard, /body\.trend_analysis/);
+});
+
+test("dashboard inline JavaScript parses successfully", () => {
+  const scripts = [...dashboard.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1])
+    .filter(source => source.trim());
+  assert.ok(scripts.length > 0, "expected an inline dashboard script");
+  for (const source of scripts) new vm.Script(source);
 });
