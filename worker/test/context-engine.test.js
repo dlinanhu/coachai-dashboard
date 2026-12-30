@@ -194,7 +194,7 @@ test("dynamic context selection validates analysis type and fragment cap", () =>
 });
 
 
-test("latest-session selection refuses multiple activities on the latest cohort date", () => {
+test("latest-session context retains multiple activities on the latest cohort date without failing", () => {
   const fragments = [
     selectionFragment({ source_path: "bike.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
     selectionFragment({ source_path: "trainer.md", category: "activity", sport: "cycling", record_date: "2026-12-29" }),
@@ -205,9 +205,8 @@ test("latest-session selection refuses multiple activities on the latest cohort 
     sport: "cycling",
     cohort_dates: ["2026-12-29"]
   });
-  assert.equal(result.status, "ambiguous_latest_activity");
-  assert.equal(result.ambiguous_activity_count, 2);
-  assert.deepEqual(result.selected.map(item => item.source_path), ["state.md"]);
+  assert.equal(result.status, "selected");
+  assert.deepEqual(result.selected.map(item => item.source_path), ["bike.md", "trainer.md", "state.md"]);
 });
 
 test("dynamic selection excludes context outside its validity interval and validates cohort dates", () => {
