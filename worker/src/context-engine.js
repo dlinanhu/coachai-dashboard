@@ -118,19 +118,6 @@ export function createFragment(input) {
   return fragment;
 }
 
-export function validateContextForTransmission(fragments) {
-  if (!Array.isArray(fragments)) throw new Error("INVALID_CONTEXT_ARRAY");
-  for (const fragment of fragments) {
-    if (!fragment || !SENSITIVITY.has(fragment.sensitivity) ||
-        !POLICY.has(fragment.transmission_policy)) throw new Error("INVALID_CONTEXT_POLICY");
-    if (fragment.sensitivity === "unknown" || fragment.sensitivity === "identifier" ||
-        fragment.sensitivity === "health_sensitive" ||
-        fragment.transmission_policy !== "allow") {
-      throw new Error("CONTEXT_TRANSMISSION_BLOCKED");
-    }
-  }
-  return true;
-}
 
 export const PRIVACY_POLICY_VERSION = "1.0.0";
 const SENSITIVITY_RANK = { public_sport_context: 0, personal: 1, biometric: 2, health_sensitive: 3, identifier: 4, unknown: 5 };
