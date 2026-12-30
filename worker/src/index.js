@@ -272,7 +272,17 @@ function buildMessages(payload, prompts, kind) {
     selectedPrompt,
     "",
     "=== ESTÁNDAR METODOLÓGICO ===",
-    prompts.standard
+    extractSections(prompts.standard, [
+      "1. Principio de comunicación",
+      "2. Comparabilidad antes de calcular",
+      "3. Estadística descriptiva mínima",
+      "4. Tendencia matemática",
+      "5. Niveles de evidencia y lenguaje",
+      "6. Interpretación específica del deporte",
+      "8. Estructura del insight del dashboard",
+      "9. Calidad de datos y ausencia de información",
+      "10. Validación y trazabilidad"
+    ], 6500)
   ].join("\n");
   const user = [
     kind === "latest"
@@ -417,7 +427,17 @@ export default {
       selectedPrompt,
       "",
       "=== ESTÁNDAR METODOLÓGICO ===",
-      prompts.standard,
+      extractSections(prompts.standard, [
+      "1. Principio de comunicación",
+      "2. Comparabilidad antes de calcular",
+      "3. Estadística descriptiva mínima",
+      "4. Tendencia matemática",
+      "5. Niveles de evidencia y lenguaje",
+      "6. Interpretación específica del deporte",
+      "8. Estructura del insight del dashboard",
+      "9. Calidad de datos y ausencia de información",
+      "10. Validación y trazabilidad"
+    ], 6500),
       "",
       analysisType === "latest_session"
         ? "Usa la fecha máxima de la cohorte. Compara solo con hasta cinco sesiones anteriores del mismo arreglo. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w."
@@ -450,7 +470,7 @@ export default {
           ? "Analiza la última sesión y compárala con hasta cinco sesiones anteriores de esta cohorte."
           : "Analiza la evolución de toda la cohorte y sus estadísticas.",
         "La cohorte original tiene exactamente " + payload.sessions.length + " sesiones. Respeta filtros, fechas, n válido y limitaciones.",
-        JSON.stringify({ ...userData, context_secondary: payload.context_secondary || [], athlete_context: context })
+        JSON.stringify({ ...userData, athlete_context: context })
       ].join("\n") }
     ];
 
