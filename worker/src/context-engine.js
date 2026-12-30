@@ -205,49 +205,56 @@ export function reduceSecondaryContext(context, maxBytes) {
   const clone = JSON.parse(JSON.stringify(context || {}));
   const measure = value => new TextEncoder().encode(JSON.stringify(value)).length;
   const removed = [];
-  const drop = (path, getter, setter) => {
-    if (getter()) { setter(); removed.push(path); }
-  };
-
   const fits = () => measure(clone) <= maxBytes;
   if (fits()) return { context: clone, removed, fits: true };
 
-  // New fragment-array representation: preserve metadata while reducing by category/priority.
+  // Reduce only secondary AthleteProfile material. Keep removing complete
+  // fragments until the target is reached; never retain an oversized final item.
   if (Array.isArray(clone.stable_and_operational)) {
-    drop("recent_recovery_records", () => clone.recent_recovery_records,
-      () => { delete clone.recent_recovery_records; });
-    if (!fits()) drop("recent_activity_records[1+]", () => Array.isArray(clone.recent_activity_records) && clone.recent_activity_records.length > 1,
-      () => { clone.recent_activity_records = clone.recent_activity_records.slice(0, 1); });
-    if (!fits()) {
-      const before = clone.stable_and_operational.length;
-      clone.stable_and_operational.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-      while (!fits() && clone.stable_and_operational.length > 1) {
-        clone.stable_and_operational.shift();
-        removed.push("stable_and_operational.lowest_priority_fragment");
-      }
-      if (clone.stable_and_operational.length === before) clone.stable_and_operational = clone.stable_and_operational.slice();
+    if (clone.recent_recovery_records) {
+      delete clone.recent_recovery_records;
+      removed.push("recent_recovery_records");
     }
-    if (!fits()) drop("recent_activity_records", () => clone.recent_activity_records,
-      () => { delete clone.recent_activity_records; });
+    if (!fits() && Array.isArray(clone.recent_activity_records)) {
+      while (!fits() && clone.recent_activity_records.length) {
+        clone.recent_activity_records.pop();
+        removed.push("recent_activity_records:last");
+      }
+      if (!clone.recent_activity_records.length) delete clone.recent_activity_records;
+    }
+    if (!fits()) {
+      clone.stable_and_operational.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+      while (!fits() && clone.stable_and_operational.length) {
+        clone.stable_and_operational.shift();
+        removed.push("stable_and_operational:lowest_priority");
+      }
+      if (!clone.stable_and_operational.length) delete clone.stable_and_operational;
+    }
     return { context: clone, removed, fits: fits() };
   }
 
-  // Legacy object representation retained for existing callers and tests.
-  drop("recent_recovery_records", () => clone.recent_recovery_records,
-    () => { delete clone.recent_recovery_records; });
-  if (!fits()) drop("recent_activity_records[1+]", () => Array.isArray(clone.recent_activity_records) && clone.recent_activity_records.length > 1,
-    () => { clone.recent_activity_records = clone.recent_activity_records.slice(0, 1); });
-  if (!fits()) drop("stable_and_operational.coaching_principles", () => clone.stable_and_operational?.coaching_principles,
-    () => { delete clone.stable_and_operational.coaching_principles; });
-  if (!fits()) drop("stable_and_operational.season_plan", () => clone.stable_and_operational?.season_plan,
-    () => { delete clone.stable_and_operational.season_plan; });
-  if (!fits()) drop("stable_and_operational.athlete_profile", () => clone.stable_and_operational?.athlete_profile,
-    () => { delete clone.stable_and_operational.athlete_profile; });
-  if (!fits()) drop("stable_and_operational.current_state", () => clone.stable_and_operational?.current_state,
-    () => { delete clone.stable_and_operational.current_state; });
-  if (!fits()) drop("recent_activity_records", () => clone.recent_activity_records,
-    () => { delete clone.recent_activity_records; });
-
+  // Legacy object representation.
+  if (clone.recent_recovery_records) {
+    delete clone.recent_recovery_records;
+    removed.push("recent_recovery_records");
+  }
+  if (!fits() && Array.isArray(clone.recent_activity_records)) {
+    while (!fits() && clone.recent_activity_records.length) {
+      clone.recent_activity_records.pop();
+      removed.push("recent_activity_records:last");
+    }
+    if (!clone.recent_activity_records.length) delete clone.recent_activity_records;
+  }
+  for (const key of ["coaching_principles", "season_plan", "athlete_profile", "current_state"]) {
+    if (!fits() && clone.stable_and_operational?.[key] !== undefined) {
+      delete clone.stable_and_operational[key];
+      removed.push("stable_and_operational." + key);
+    }
+  }
+  if (!fits() && clone.stable_and_operational &&
+      Object.keys(clone.stable_and_operational).length === 0) {
+    delete clone.stable_and_operational;
+  }
   return { context: clone, removed, fits: fits() };
 }
 
