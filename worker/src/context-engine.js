@@ -219,3 +219,98 @@ export function calculateTokenBudget(messages, options = {}) {
     fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)
   };
 }
+
+
+/**
+ * Selects context fragments relevant to one requested analysis.
+ * This is a pure selection step: it does not authorize transmission or apply
+ * privacy policy. Transmission validation remains a separate responsibility.
+ *
+ * options:
+ * - analysis_type: "latest_session" | "trends" | "general"
+ * - sport: canonical sport key or null
+ * - cohort_dates: ISO dates represented by the primary analytical cohort
+ * - max_fragments: optional positive integer cap
+ */
+export function selectRelevantContext(fragments, options = {}) {
+  if (!Array.isArray(fragments)) throw new Error("INVALID_CONTEXT_ARRAY");
+
+  const analysisType = options.analysis_type || "general";
+  if (!["latest_session", "trends", "general"].includes(analysisType)) {
+    throw new Error("UNSUPPORTED_ANALYSIS_TYPE");
+  }
+
+  const sport = options.sport ? String(options.sport).trim().toLowerCase() : null;
+  const dates = [...new Set((options.cohort_dates || []).filter(date =>
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))
+  ))].sort();
+  const latestDate = dates[dates.length - 1] || null;
+  const dateSet = new Set(dates);
+  const maxFragments = options.max_fragments == null ? Infinity : Number(options.max_fragments);
+  if (!(maxFragments === Infinity || (Number.isInteger(maxFragments) && maxFragments > 0))) {
+    throw new Error("INVALID_CONTEXT_SELECTION_LIMIT");
+  }
+
+  const priorities = {
+    latest_session: {
+      activity: 100, operational: 85, decision: 80, stable: 65,
+      methodology: 60, plan: 45, recovery: 20
+    },
+    trends: {
+      activity: 100, operational: 80, decision: 75, stable: 65,
+      methodology: 60, plan: 50, recovery: 20
+    },
+    general: {
+      operational: 85, decision: 80, stable: 75, methodology: 65,
+      plan: 55, activity: 45, recovery: 20
+    }
+  }[analysisType];
+
+  const ranked = fragments.flatMap((fragment, index) => {
+    if (!fragment || !CATEGORIES.has(fragment.category)) return [];
+    if (["superseded", "unknown"].includes(fragment.status)) return [];
+    if (fragment.sport && sport && String(fragment.sport).toLowerCase() !== sport) return [];
+    if (fragment.sport && !sport) return [];
+
+    if (fragment.category === "activity") {
+      if (!fragment.record_date || !dateSet.has(fragment.record_date)) return [];
+      if (analysisType === "latest_session" && fragment.record_date !== latestDate) return [];
+    }
+
+    let score = priorities[fragment.category] ?? 0;
+    if (fragment.category === "activity" && fragment.record_date) {
+      // For latest-session analysis, same-date activities receive equal rank;
+      // callers must resolve ambiguity rather than relying on array order.
+      score += analysisType === "latest_session" ? 10 :
+        Math.max(0, dates.indexOf(fragment.record_date));
+    }
+    if (fragment.status === "current") score += 8;
+    if (fragment.status === "provisional") score -= 8;
+    if (fragment.status === "unverified") score -= 20;
+
+    return [{
+      fragment,
+      index,
+      score,
+      relevance_reason: fragment.category === "activity"
+        ? (analysisType === "latest_session"
+          ? "Actividad de la fecha más reciente de la cohorte"
+          : "Actividad dentro del periodo de la cohorte")
+        : "Categoría pertinente para el tipo de análisis"
+    }];
+  });
+
+  ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+  const selected = ranked.slice(0, maxFragments).map(item => ({
+    ...item.fragment,
+    selection_score: item.score,
+    selection_reason: item.relevance_reason
+  }));
+
+  return {
+    analysis_type: analysisType,
+    selected,
+    excluded_count: fragments.length - selected.length,
+    selected_count: selected.length
+  };
+}
