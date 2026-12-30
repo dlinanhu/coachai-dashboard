@@ -7,7 +7,8 @@ import {
   createFragment,
   validateContextForTransmission,
   estimateInputTokens,
-  calculateTokenBudget
+  calculateTokenBudget,
+  reduceSecondaryContext
 } from "../src/context-engine.js";
 
 test("sport mapping is explicit and rejects unknown sports", () => {
@@ -59,7 +60,7 @@ test("fragment contract is complete and unknown/sensitive content fails closed",
 });
 
 
-test("token estimator returns a conservative positive estimate", () => {
+test("token estimator uses a byte upper bound and returns a positive integer", () => {
   const estimate = estimateInputTokens([{ role: "user", content: "Potencia media: 90 W" }]);
   assert.ok(Number.isInteger(estimate));
   assert.ok(estimate > 0);
@@ -93,4 +94,35 @@ test("token budget rejects invalid provider configuration", () => {
     safetyMargin: 8000,
     maxOutputTokens: 1200
   }), /INVALID_TOKEN_BUDGET_CONFIG/);
+});
+
+test("secondary context reduction removes optional context without touching analytical data", () => {
+  const context = {
+    source_of_truth: "AthleteProfile",
+    stable_and_operational: {
+      athlete_profile: "A".repeat(100),
+      current_state: "B".repeat(100),
+      season_plan: "C".repeat(100),
+      coaching_principles: "D".repeat(100)
+    },
+    recent_activity_records: [{ path: "activity.md", content: "E".repeat(100) }],
+    recent_recovery_records: [{ path: "recovery.md", content: "F".repeat(100) }]
+  };
+  const reduced = reduceSecondaryContext(context, 150);
+  assert.ok(reduced.removed.length > 0);
+  assert.equal(context.recent_activity_records.length, 1);
+  assert.equal(context.stable_and_operational.current_state.length, 100);
+  assert.equal(reduced.fits, false);
+});
+
+test("request budget applies a separate per-request ceiling", () => {
+  const messages = [{ role: "user", content: "x".repeat(6000) }];
+  const budget = calculateTokenBudget(messages, {
+    tpmLimit: 8000,
+    safetyMargin: 1000,
+    maxOutputTokens: 1200,
+    requestLimit: 7000
+  });
+  assert.equal(budget.usable_budget, 7000);
+  assert.equal(budget.fits, false);
 });
