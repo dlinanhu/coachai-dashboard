@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dashboard_version": "0.2",
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-29",
   "source": "athleteProfile — registros privados revisados y depurados",
   "privacy": "Solo métricas deportivas agregadas. Sin datos médicos, biométricos de recuperación, identificadores ni ubicaciones precisas.",
   "goals": [
@@ -20,16 +20,16 @@
     "ftp_w": 134,
     "ftp_status": "Estimación operativa del test de 20 min del 24/12/2026",
     "period_days": 30,
-    "total_hours": 26.8,
-    "sessions": 26,
-    "cycling_hours": 19.4,
-    "cycling_sessions": 15,
-    "cycling_km": 472,
+    "total_hours": 22.4,
+    "sessions": 23,
+    "cycling_hours": 15.9,
+    "cycling_sessions": 13,
+    "cycling_km": 387.3,
     "running_hours": 2.2,
     "running_sessions": 4,
     "running_km": 14.9,
-    "strength_hours": 4.9,
-    "strength_sessions_recorded": 6,
+    "strength_hours": 4,
+    "strength_sessions_recorded": 5,
     "swimming_status": "Entrenamiento bajo dirección de entrenadora; métricas aún no consolidadas en el repositorio."
   },
   "long_rides": [
@@ -100,6 +100,8 @@
   "strength": {
     "plan_sessions_per_week": 3,
     "recorded_sessions": [
+      "2026-11-30",
+      "2026-12-03",
       "2026-12-14",
       "2026-12-19",
       "2026-12-21"
@@ -107,6 +109,11 @@
     "note": "Plan estructurado de tres sesiones semanales; el calendario de cumplimiento requiere registros más completos."
   },
   "insights": [
+    {
+      "type": "observation",
+      "title": "Nueva sesión de rodillo incorporada",
+      "body": "El 29/12 se registró una sesión de 60 min con 88 W medios, 91 W de potencia normalizada, FC media de 113 ppm y cadencia de 82 rpm. El canal de potencia fue fiable; no se interpreta desacoplamiento porque el análisis no fue comparable."
+    },
     {
       "type": "baseline",
       "title": "Nuevo punto de referencia de ciclismo",
@@ -338,6 +345,17 @@
       "avg_w": 90,
       "np_w": 94,
       "cadence": 83,
+      "category": "Rodillo Z2",
+      "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-29",
+      "start_local": "11:16",
+      "minutes": 60,
+      "avg_w": 88,
+      "np_w": 91,
+      "cadence": 82,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
       "time_of_day": "Mañana"
