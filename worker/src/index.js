@@ -48,7 +48,7 @@ async function fetchPromptFile(token, path) {
 
 function extractSections(markdown, headings, maxChars = 7000) {
   const blocks = String(markdown || "").split(/(?=^## )/m);
-  const selected = blocks.filter(block => headings.some(heading => block.startsWith("## " + heading)));
+  const selected = headings.map(heading => blocks.find(block => block.startsWith("## " + heading))).filter(Boolean);
   let result = selected.join("\n").trim();
   if (result.length > maxChars) result = result.slice(0, maxChars) + "\n[Sección truncada por límite de contexto.]";
   return result;
@@ -76,7 +76,7 @@ async function loadAthleteContext(token, payload) {
     : sport.includes("strength") ? "Activities/fuerza"
     : "Activities/bicicleta";
   const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
-  const relevantDates = dates.slice(-3).reverse();
+  const relevantDates = dates.slice(-2).reverse();
   const [profile, current, season, playbook, activityFiles, recoveryFiles] = await Promise.all([
     fetchPromptFile(token, "athlete_profile.md"),
     fetchPromptFile(token, "director/02_CURRENT_STATE.md"),
@@ -94,30 +94,30 @@ async function loadAthleteContext(token, payload) {
     .map(file => ({ file, match: file.name.match(/(20\d{2}-\d{2}-\d{2})/) }))
     .filter(x => x.match && (!dates.length || x.match[1] <= dates[dates.length - 1]))
     .sort((a, b) => b.match[1].localeCompare(a.match[1]))
-    .slice(0, 2);
+    .slice(0, 1);
 
   const [activityRecords, recoveryRecords] = await Promise.all([
     Promise.all(activityCandidates.map(async file => {
       const result = await fetchPromptFile(token, file.path);
-      return { path: file.path, sha: result.sha, content: result.content.slice(0, file.name.startsWith(relevantDates[0]?.replace(/-/g, "") || "never") ? 6500 : 2500) };
+      return { path: file.path, sha: result.sha, content: result.content.slice(0, file.name.startsWith(relevantDates[0]?.replace(/-/g, "") || "never") ? 4500 : 1500) };
     })),
     Promise.all(recoveryDates.map(async item => {
       const result = await fetchPromptFile(token, item.file.path);
-      return { path: item.file.path, sha: result.sha, content: result.content.slice(0, 1800) };
+      return { path: item.file.path, sha: result.sha, content: result.content.slice(0, 1200) };
     }))
   ]);
 
   const stable = {
     athlete_profile: extractSections(profile.content, [
-      "2. Perfil deportivo", "4. Filosofía deportiva", "5. Running / CACOS",
-      "8. Ciclismo y triatlón", "11. Objetivos", "13. Relación con Coach / Director Deportivo"
-    ], 5000),
+      "11. Objetivos", "2. Perfil deportivo", "4. Filosofía deportiva",
+      "8. Ciclismo y triatlón", "5. Running / CACOS"
+    ], 3500),
     current_state: extractSections(current.content, [
-      "1. Situación actual", "2. Objetivo deportivo", "3. Estado de running / CACOS",
-      "4. Ciclismo y otras disciplinas", "8. Prioridad operativa", "10. Dirección estratégica vigente"
-    ], 6500),
-    season_plan: season.content.split("\n").slice(0, 55).join("\n").slice(0, 3500),
-    coaching_principles: playbook.content.split("\n").slice(0, 65).join("\n").slice(0, 3000)
+      "10. Dirección estratégica vigente", "8. Prioridad operativa", "1. Situación actual",
+      "2. Objetivo deportivo", "3. Estado de running / CACOS", "4. Ciclismo y otras disciplinas"
+    ], 4000),
+    season_plan: season.content.split("\n").slice(0, 30).join("\n").slice(0, 1800),
+    coaching_principles: playbook.content.split("\n").slice(0, 35).join("\n").slice(0, 1500)
   };
   const shaMap = {
     profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha,
