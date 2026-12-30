@@ -212,7 +212,27 @@ export function reduceSecondaryContext(context, maxBytes) {
   const fits = () => measure(clone) <= maxBytes;
   if (fits()) return { context: clone, removed, fits: true };
 
-  // Remove the least essential contextual material first; keep core analysis untouched.
+  // New fragment-array representation: preserve metadata while reducing by category/priority.
+  if (Array.isArray(clone.stable_and_operational)) {
+    drop("recent_recovery_records", () => clone.recent_recovery_records,
+      () => { delete clone.recent_recovery_records; });
+    if (!fits()) drop("recent_activity_records[1+]", () => Array.isArray(clone.recent_activity_records) && clone.recent_activity_records.length > 1,
+      () => { clone.recent_activity_records = clone.recent_activity_records.slice(0, 1); });
+    if (!fits()) {
+      const before = clone.stable_and_operational.length;
+      clone.stable_and_operational.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+      while (!fits() && clone.stable_and_operational.length > 1) {
+        clone.stable_and_operational.shift();
+        removed.push("stable_and_operational.lowest_priority_fragment");
+      }
+      if (clone.stable_and_operational.length === before) clone.stable_and_operational = clone.stable_and_operational.slice();
+    }
+    if (!fits()) drop("recent_activity_records", () => clone.recent_activity_records,
+      () => { delete clone.recent_activity_records; });
+    return { context: clone, removed, fits: fits() };
+  }
+
+  // Legacy object representation retained for existing callers and tests.
   drop("recent_recovery_records", () => clone.recent_recovery_records,
     () => { delete clone.recent_recovery_records; });
   if (!fits()) drop("recent_activity_records[1+]", () => Array.isArray(clone.recent_activity_records) && clone.recent_activity_records.length > 1,
