@@ -244,7 +244,7 @@ export function selectRelevantContext(fragments, options = {}) {
   const rawDates = options.cohort_dates ?? [];
   if (!Array.isArray(rawDates)) throw new Error("INVALID_COHORT_DATES");
   const dates = [...new Set(rawDates.map(String))];
-  if (dates.some(date => !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+  if (dates.some(date => !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       Number.isNaN(Date.parse(date + "T00:00:00Z")))) {
     throw new Error("INVALID_COHORT_DATES");
   }
