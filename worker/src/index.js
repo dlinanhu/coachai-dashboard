@@ -73,6 +73,96 @@ async function fetchLatestSessionContext(token, sessionDate) {
   return { data: JSON.parse(file.content), sha: file.sha, path: candidate.path };
 }
 
+
+function extractSections(markdown, headings, maxChars = 7000) {
+  const blocks = String(markdown || "").split(/(?=^## )/m);
+  const selected = blocks.filter(block => headings.some(heading => block.startsWith("## " + heading)));
+  let result = selected.join("\n").trim();
+  if (result.length > maxChars) result = result.slice(0, maxChars) + "\n[Sección truncada por límite de contexto.]";
+  return result;
+}
+
+async function fetchDirectoryFiles(token, path) {
+  const url = `https://api.github.com/repos/${PROMPT_REPO}/contents/${path}?ref=${PROMPT_REF}`;
+  const response = await fetch(url, {
+    headers: {
+      "Authorization": "Bearer " + token.trim(),
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CoachAI-Worker"
+    }
+  });
+  if (!response.ok) throw new Error("GITHUB_DIRECTORY_HTTP_" + response.status + ": " + (await response.text()).slice(0, 240));
+  const files = await response.json();
+  return Array.isArray(files) ? files.filter(file => file.type === "file" && file.name) : [];
+}
+
+async function loadAthleteContext(token, payload) {
+  const sport = String(payload.filters?.sport || "cycling").toLowerCase();
+  const activityFolder = sport.includes("run") ? "Activities/running"
+    : sport.includes("swim") ? "Activities/natacion"
+    : sport.includes("strength") ? "Activities/fuerza"
+    : "Activities/bicicleta";
+  const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d)))].sort();
+  const relevantDates = dates.slice(-3).reverse();
+  const [profile, current, season, playbook, activityFiles, recoveryFiles] = await Promise.all([
+    fetchPromptFile(token, "athlete_profile.md"),
+    fetchPromptFile(token, "director/02_CURRENT_STATE.md"),
+    fetchPromptFile(token, "director/04_SEASON_PLAN_2027.md"),
+    fetchPromptFile(token, "director/01_PLAYBOOK.md"),
+    fetchDirectoryFiles(token, activityFolder),
+    fetchDirectoryFiles(token, "recovery")
+  ]);
+
+  const activityCandidates = relevantDates.map(date => {
+    const prefix = date.replace(/-/g, "") + "_";
+    return activityFiles.find(file => file.name.startsWith(prefix) && file.name.endsWith(".md"));
+  }).filter(Boolean);
+  const recoveryDates = recoveryFiles
+    .map(file => ({ file, match: file.name.match(/(20\\d{2}-\\d{2}-\\d{2})/) }))
+    .filter(x => x.match && (!dates.length || x.match[1] <= dates[dates.length - 1]))
+    .sort((a, b) => b.match[1].localeCompare(a.match[1]))
+    .slice(0, 2);
+
+  const [activityRecords, recoveryRecords] = await Promise.all([
+    Promise.all(activityCandidates.map(async file => {
+      const result = await fetchPromptFile(token, file.path);
+      return { path: file.path, sha: result.sha, content: result.content.slice(0, file.name.startsWith(relevantDates[0]?.replace(/-/g, "") || "never") ? 6500 : 2500) };
+    })),
+    Promise.all(recoveryDates.map(async item => {
+      const result = await fetchPromptFile(token, item.file.path);
+      return { path: item.file.path, sha: result.sha, content: result.content.slice(0, 1800) };
+    }))
+  ]);
+
+  const stable = {
+    athlete_profile: extractSections(profile.content, [
+      "2. Perfil deportivo", "4. Filosofía deportiva", "5. Running / CACOS",
+      "8. Ciclismo y triatlón", "11. Objetivos", "13. Relación con Coach / Director Deportivo"
+    ], 5000),
+    current_state: extractSections(current.content, [
+      "1. Situación actual", "2. Objetivo deportivo", "3. Estado de running / CACOS",
+      "4. Ciclismo y otras disciplinas", "8. Prioridad operativa", "10. Dirección estratégica vigente"
+    ], 6500),
+    season_plan: season.content.split("\n").slice(0, 55).join("\n").slice(0, 3500),
+    coaching_principles: playbook.content.split("\n").slice(0, 65).join("\n").slice(0, 3000)
+  };
+  const shaMap = {
+    profile: profile.sha, current: current.sha, season: season.sha, playbook: playbook.sha,
+    activities: activityRecords.map(x => x.sha), recovery: recoveryRecords.map(x => x.sha)
+  };
+  return {
+    context: {
+      source_of_truth: "dlinanhu/athleteProfile",
+      stable_and_operational: stable,
+      recent_activity_records: activityRecords.map(({ path, content }) => ({ path, content })),
+      recent_recovery_records: recoveryRecords.map(({ path, content }) => ({ path, content }))
+    },
+    sha: await sha256(JSON.stringify(shaMap)),
+    sources: { activity_paths: activityRecords.map(x => x.path), recovery_paths: recoveryRecords.map(x => x.path) }
+  };
+}
+
 async function loadPromptBundle(env) {
   if (!env.PROMPTS_GITHUB_TOKEN) throw new Error("PROMPTS_GITHUB_TOKEN is not configured");
   if (promptBundleCache && Date.now() < promptBundleExpiresAt) return promptBundleCache;
@@ -274,17 +364,13 @@ export default {
       }, 503, cors);
     }
 
-    const latestSessionDate = payload.sessions.reduce(
-      (latest, session) => String(session.date || "") > latest ? String(session.date || "") : latest,
-      ""
-    );
-    let deepSessionContext = null;
+    let athleteContext;
     try {
-      deepSessionContext = await fetchLatestSessionContext(env.PROMPTS_GITHUB_TOKEN, latestSessionDate);
+      athleteContext = await loadAthleteContext(env.PROMPTS_GITHUB_TOKEN, payload);
     } catch (error) {
       return json({
-        error: "No se pudo resolver el contexto de la última sesión desde AthleteProfile.",
-        diagnostic: String(error?.message || "GITHUB_CONTEXT_FETCH_ERROR").slice(0, 240)
+        error: "No se pudo construir el contexto deportivo desde AthleteProfile. El análisis no se ejecutó.",
+        diagnostic: String(error?.message || "GITHUB_ATHLETE_CONTEXT_ERROR").slice(0, 240)
       }, 503, cors);
     }
 
@@ -301,7 +387,7 @@ export default {
       trendPrompt: prompts.analysisSha,
       standard: prompts.standardSha,
       daily: prompts.dailySha,
-      sessionContext: deepSessionContext?.sha || null,
+      athleteContext: athleteContext.sha,
       model: env.AI_MODEL
     }));
 
@@ -333,7 +419,7 @@ export default {
           "=== PROMPT EVOLUCIÓN Y TENDENCIAS ===",
           prompts.analysis,
           "",
-          "=== PROMPT DE ANÁLISIS PROFUNDO DE SESIÓN ===",
+          "=== CONTEXTO DEL ATLETA DESDE ATHLETEPROFILE ===",
           prompts.daily,
           "",
           "=== ESTÁNDAR METODOLÓGICO ===",
@@ -361,7 +447,7 @@ export default {
             statistics: payload.statistics,
             data_quality: payload.data_quality,
             context_secondary: payload.context_secondary || [],
-            deep_session_context: deepSessionContext && deepSessionContext.data?.session?.date === latestSessionDate ? deepSessionContext.data : null
+            athlete_context: athleteContext.context
           })
         ].join("\n");
         upstream = await fetch(baseUrl + "/chat/completions", {
