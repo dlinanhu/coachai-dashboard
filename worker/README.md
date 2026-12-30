@@ -73,7 +73,7 @@ La selección:
 - Informa explícitamente si hay varias actividades en la fecha más reciente; no escoge una arbitrariamente.
 - No modifica sesiones, filtros, tamaño de cohorte ni estadísticas del dashboard.
 
-Este paso implementa y prueba la lógica de selección sobre fragmentos normalizados. **No conecta todavía el selector con `loadAthleteContext()` ni con la construcción del payload enviado a Groq**; esa integración corresponde al Paso 4. Tampoco decide autorización de transmisión ni sustituye los controles de privacidad del Paso 3.
+El selector está conectado a `loadAthleteContext()` en el Paso 4. El Worker carga las actividades que corresponden a todas las fechas de la cohorte analítica y conserva el filtrado por deporte y fecha. Para análisis de tendencias puede considerar todas las actividades disponibles de la cohorte; para última sesión restringe la selección a la fecha máxima. Los fragmentos de actividad no amplían ni alteran la cohorte ni sus estadísticas.
 
 ## Presupuesto de tokens del proveedor
 
@@ -104,15 +104,22 @@ Si la solicitud excede el presupuesto, el Worker reduce únicamente el contexto 
 
 El módulo `context-engine.js` incorpora `classifySensitivity()` y `applyPrivacyPolicy()` como controles puros previos a la serialización. El motor clasifica contenido por sensibilidad y aplica `allow`, `minimize`, `requires_explicit_approval` y `exclude`. La biometría requiere autorización permanente de servidor limitada a análisis deportivo; la información personal requiere minimización verificada; una regla operativa de salud requiere aprobación exacta vinculada a fuente, hash y finalidad. Identificadores y contenido desconocido se excluyen. Las decisiones devuelven hash, acción, motivo y versión de política, sin copiar contenido excluido.
 
-El cableado de estos controles en la ruta efectiva de `loadAthleteContext()` y la validación independiente del payload principal se completa en el Paso 4; este paso implementa y prueba las reglas de privacidad sin confiar en autorizaciones enviadas por el navegador.
+Los controles están conectados en la ruta efectiva de `loadAthleteContext()` antes de construir el contexto secundario que se incorpora a los mensajes. La autorización procede exclusivamente de configuración del servidor; el payload del navegador no puede habilitar categorías sensibles. La validación independiente del payload analítico principal sigue siendo un control separado y debe completarse antes de producción.
 
 
 ### Integración de fragmentos y privacidad — Fase 2, Paso 4
 
-`worker/src/athlete-context.js` transforma los documentos Markdown descargados de AthleteProfile en fragmentos por sección. Cada fragmento conserva `source_path`, `source_sha`, `source_ref`, `section`, `category`, `sport`, `record_date`, `status`, `priority`, `relevance_reason`, `sensitivity`, `transmission_policy`, `content_hash` y `content`.
+`worker/src/athlete-context.js` transforma los documentos Markdown descargados de AthleteProfile en fragmentos por sección. Cada fragmento conserva `source_path`, `source_sha`, `source_ref`, `section`, `section_level`, `category`, `sport`, `record_date`, `status`, `priority`, `relevance_reason`, `sensitivity`, `transmission_policy`, `content_hash` y `content`.
 
 La ruta efectiva es: descarga → extracción de secciones → clasificación → selección dinámica → política de privacidad → contexto serializado. El filtro de privacidad se aplica antes de construir los mensajes enviados al proveedor. Las secciones con identificadores, contenido clínico o sensibilidad desconocida se excluyen. El contenido personal se excluye mientras no exista una minimización verificable. La regla de salud no se transmite porque esta integración no configura aprobaciones clínicas específicas.
 
 La biometría permanece bloqueada por defecto. Para habilitarla se requiere configurar en el entorno del Worker `ATHLETE_BIOMETRIC_AUTHORIZED=true`, además de mantener la autorización documentada y limitar el uso a `sports_analysis`. No se acepta autorización desde el payload del navegador. Sin esa variable, los fragmentos biométricos se excluyen.
 
 Las pruebas de integración usan una estructura de actividad basada en una ficha real de AthleteProfile, verifican metadata obligatoria y comprueban que IDs/UUID y secciones clínicas no llegan al contexto autorizado. Estas pruebas no llaman a Groq ni transmiten información personal real.
+
+
+#### Alcance de las pruebas de integración
+
+Se inspeccionaron documentos reales de AthleteProfile para contrastar encabezados, jerarquías, mezcla de contenido deportivo/clínico, trazabilidad y nombres de archivos. Los tests automatizados usan fixtures estructurales derivados de esa revisión y valores de identificadores sintéticos. No descargan el repositorio privado en GitHub Actions: el runner de este repositorio no dispone de credenciales para leer AthleteProfile. Por tanto, las pruebas prueban el extractor y la política sobre estructuras representativas, pero no deben describirse como una ejecución automatizada en vivo sobre el contenido privado.
+
+La prueba de despliegue end-to-end contra Cloudflare y la inspección de la petición final al proveedor siguen pendientes. No habilitar la integración en producción hasta completar esos controles.
