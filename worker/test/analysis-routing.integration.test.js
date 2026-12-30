@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const worker = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+const dashboard = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+
+test("Worker requires exactly one supported analysis type", () => {
+  assert.match(worker, /\["latest_session",\s*"trends"\]\.includes\(p\.analysis_type\)/);
+  assert.match(worker, /const analysisType = payload\.analysis_type/);
+});
+
+test("Worker selects one prompt and includes analysis type in cache identity", () => {
+  assert.match(worker, /const selectedPrompt = analysisType === "latest_session" \? prompts\.latest : prompts\.analysis/);
+  assert.match(worker, /analysis_type: analysisType,/);
+  assert.doesNotMatch(worker, /requestBothAnalyses/);
+  assert.match(worker, /analysis,\s*analysis_type: analysisType/);
+});
+
+test("latest-session request uses only the latest session and up to five comparables", () => {
+  assert.match(worker, /previousComparable = sessions\.slice\(0, -1\)\.slice\(-5\)\.reverse\(\)/);
+  assert.match(worker, /analysisType === "latest_session"/);
+});
+
+test("dashboard exposes two independent buttons wired to distinct analysis types", () => {
+  assert.match(dashboard, /id="coachAiLatestRun"/);
+  assert.match(dashboard, /id="coachAiTrendRun"/);
+  assert.match(dashboard, /runCoachAIAnalysis\('latest_session'\)/);
+  assert.match(dashboard, /runCoachAIAnalysis\('trends'\)/);
+  assert.match(dashboard, /analysis_type:kind/);
+  assert.doesNotMatch(dashboard, /id="coachAiRun"/);
+});
+
+test("each dashboard action renders only its own returned analysis", () => {
+  assert.match(dashboard, /const result=document\.getElementById\(latestMode\?'coachAiLatestResult':'coachAiTrendResult'\)/);
+  assert.match(dashboard, /result\.innerHTML=renderMarkdown\(body\.analysis\)/);
+  assert.doesNotMatch(dashboard, /body\.latest_analysis/);
+  assert.doesNotMatch(dashboard, /body\.trend_analysis/);
+});
