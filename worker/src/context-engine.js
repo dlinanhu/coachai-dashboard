@@ -111,10 +111,6 @@ export function createFragment(input) {
   if (fragment.sensitivity === "unknown" || fragment.transmission_policy === "exclude") {
     throw new Error("CONTEXT_FRAGMENT_NOT_TRANSMISSIBLE");
   }
-  if (fragment.sensitivity === "health_sensitive" ||
-      fragment.transmission_policy === "requires_explicit_approval") {
-    throw new Error("CONTEXT_APPROVAL_REQUIRED");
-  }
   return fragment;
 }
 
