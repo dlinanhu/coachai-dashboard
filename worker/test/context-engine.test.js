@@ -112,7 +112,8 @@ test("secondary context reduction removes optional context without touching anal
   assert.ok(reduced.removed.length > 0);
   assert.equal(context.recent_activity_records.length, 1);
   assert.equal(context.stable_and_operational.current_state.length, 100);
-  assert.equal(reduced.fits, false);
+  assert.equal(reduced.fits, true);
+  assert.equal(reduced.context.recent_activity_records, undefined);
 });
 
 test("request budget applies a separate per-request ceiling", () => {
