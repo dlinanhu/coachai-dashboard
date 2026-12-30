@@ -157,8 +157,8 @@ async function loadAthleteContext(token, payload, env) {
     context,
     sha: await sha256(JSON.stringify(shaMap)),
     sources: {
-      activity_paths: activityRecords.map(x => x.path),
-      recovery_paths: recoveryRecords.map(x => x.path),
+      activity_file_count: activityRecords.length,
+      recovery_file_count: recoveryRecords.length,
       selected_fragment_count: protectedContext.selected_count,
       excluded_fragment_count: protectedContext.excluded_count
     }
