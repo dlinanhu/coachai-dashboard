@@ -61,6 +61,20 @@ Usar un fine-grained personal access token limitado al repositorio `athleteProfi
 
 El Worker mantiene los prompts en memoria durante un máximo de cinco minutos por isolate para reducir llamadas a GitHub. Si no puede obtener los archivos oficiales, falla de forma cerrada y no ejecuta un análisis con copias antiguas.
 
+## Selección dinámica de contexto (Fase 2 — Paso 2)
+
+El módulo `worker/src/context-engine.js` expone `selectRelevantContext()` como selector puro y determinista de fragmentos ya extraídos y clasificados. Recibe el tipo de análisis (`latest_session`, `trends` o `general`), el deporte, las fechas de la cohorte analítica y un límite opcional de fragmentos.
+
+La selección:
+- Prioriza categorías distintas según el objetivo del análisis.
+- Exige que las actividades pertenezcan a las fechas de la cohorte y al deporte solicitado.
+- Excluye fragmentos sustituidos o de estado desconocido y respeta intervalos de vigencia.
+- Devuelve puntuación y motivo de selección para cada fragmento.
+- Informa explícitamente si hay varias actividades en la fecha más reciente; no escoge una arbitrariamente.
+- No modifica sesiones, filtros, tamaño de cohorte ni estadísticas del dashboard.
+
+Este paso implementa y prueba la lógica de selección sobre fragmentos normalizados. **No conecta todavía el selector con `loadAthleteContext()` ni con la construcción del payload enviado a Groq**; esa integración corresponde al Paso 4. Tampoco decide autorización de transmisión ni sustituye los controles de privacidad del Paso 3.
+
 ## Presupuesto de tokens del proveedor
 
 Antes de llamar a Groq, el Worker aplica un límite preventivo al tamaño serializado de los mensajes. La medida usa bytes UTF-8 más una reserva por estructura de mensajes; es una cota superior operativa, no un conteo exacto del tokenizer de Groq ni una predicción del consumo real.
