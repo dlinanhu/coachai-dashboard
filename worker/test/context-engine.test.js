@@ -262,14 +262,14 @@ test("privacy policy excludes identifiers, clinical text and unknown content", (
 });
 
 test("personal data requires verified minimization", () => {
-  const fragment = selectionFragment({ content: "Preferencia: entrenar por la mañana", sensitivity: "personal", transmission_policy: "minimize", minimization_verified: true, minimized_content: "Disponibilidad deportiva: mañana" });
+  const fragment = selectionFragment({ content: "Preferencia: entrenar por la mañana", sensitivity: "personal", transmission_policy: "minimize", minimization_verified: true, minimized_content: "Entrenamiento running por la mañana" });
   const result = applyPrivacyPolicy([fragment]);
   assert.equal(result.allowed[0].content, "Disponibilidad deportiva: mañana");
   assert.equal(result.allowed[0].privacy_action, "minimized");
 });
 
 test("health rule requires exact purpose-bound approval and minimal representation", () => {
-  const fragment = selectionFragment({ source_path: "director/current.md", content: "Restricción clínica vigente", sensitivity: "health_sensitive", transmission_policy: "requires_explicit_approval", content_hash: "health-hash", minimal_operational_rule: true, minimized_content: "No recomendar progresión de impacto sin confirmar autorización vigente." });
+  const fragment = selectionFragment({ source_path: "director/current.md", content: "Restricción clínica vigente", sensitivity: "health_sensitive", transmission_policy: "requires_explicit_approval", content_hash: "health-hash", minimal_operational_rule: true, minimized_content: "Entrenamiento running: no recomendar progresión de impacto sin confirmar autorización vigente." });
   assert.equal(applyPrivacyPolicy([fragment]).allowed.length, 0);
   const result = applyPrivacyPolicy([fragment], { authorization: { health_rule: { approved: true, valid: true, purpose: "sports_analysis", source_path: "director/current.md", content_hash: "health-hash" } } });
   assert.equal(result.allowed.length, 1);
