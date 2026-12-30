@@ -29,15 +29,25 @@ No guardar `AI_API_KEY` en GitHub ni en el navegador.
 
 Se utiliza la Cache API de Cloudflare con una clave SHA-256 que incluye dataset, filtros, cohorte, sesiones, estadísticas, versiones del prompt/estándar y modelo. La respuesta se conserva hasta 30 días en la caché de borde (sujeto a las reglas de Cloudflare Cache API).
 
-## Fuente central de prompts
+## Fuente central de prompts y contexto del atleta
 
-La fuente oficial de prompts y estándares metodológicos es el repositorio privado `dlinanhu/athleteProfile`:
+La fuente oficial es el repositorio privado `dlinanhu/athleteProfile`. El Worker descarga desde `main`:
 
+**Prompts y metodología**
 - `standards/p_analisis_ultima_sesion.md`
 - `standards/p_analisis_dashboard.md`
 - `standards/analytics_translator_sports_insights.md`
 
-El Worker descarga los tres archivos desde la rama `main` de AthleteProfile y utiliza sus contenidos reales para construir el mensaje enviado al proveedor LLM. No mantiene copias locales de esos prompts. Las huellas SHA de los tres archivos forman parte de la clave de caché y se devuelven en la respuesta para trazabilidad.
+**Contexto deportivo**
+- `athlete_profile.md`: perfil estable, objetivos y principios.
+- `director/02_CURRENT_STATE.md`: situación y prioridades operativas.
+- `director/04_SEASON_PLAN_2027.md`: objetivos y arquitectura de temporada.
+- `director/01_PLAYBOOK.md`: principios de decisión del Director Deportivo.
+- Últimas fichas disponibles de la disciplina y registros recientes de `recovery/`.
+
+El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. Se incluyen hasta dos fichas recientes de actividad y un registro de recuperación; los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias. Los documentos estables se recortan a sus secciones pertinentes para limitar tokens. No se envía el repositorio completo ni se depende de un JSON de contexto manual fechado.
+
+La huella SHA del conjunto de documentos y registros forma parte de la clave de caché y se devuelve como `athlete_context_version`, junto con las rutas de actividad y recuperación consultadas. Si no se puede leer el contexto requerido, el Worker falla de forma explícita y no genera un análisis sin contexto.
 
 ### Acceso seguro a AthleteProfile
 
