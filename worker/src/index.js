@@ -526,17 +526,19 @@ export default {
       "=== PROMPT ESPECÍFICO ===",
       selectedPrompt,
       "",
-      "=== ESTÁNDAR METODOLÓGICO ===",
-      extractSections(prompts.standard, [
-      "1. Principio de comunicación",
-      "2. Comparabilidad antes de calcular",
-      "3. Estadística descriptiva mínima",
-      "4. Tendencia matemática",
-      "9. Calidad de datos y ausencia de información"
-    ], 4200),
+      ...(analysisType === "latest_session" ? [] : [
+        "=== ESTÁNDAR METODOLÓGICO ===",
+        extractSections(prompts.standard, [
+          "1. Principio de comunicación",
+          "2. Comparabilidad antes de calcular",
+          "3. Estadística descriptiva mínima",
+          "4. Tendencia matemática",
+          "9. Calidad de datos y ausencia de información"
+        ], 4200)
+      ]),
       "",
       analysisType === "latest_session"
-        ? "Usa la fecha máxima de la cohorte. Compara con un máximo de dos sesiones anteriores comparables, dentro de los 30 días previos. Exige coincidencia en los metadatos compartidos de disciplina, tipo, objetivo, estructura y modalidad; cuando ambas sesiones tengan duración explícita, admite una diferencia máxima de 25%. Nunca uses la métrica de resultado para seleccionar comparables. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w."
+        ? "Última sesión: usa la fecha máxima de la cohorte. Compara exclusivamente con hasta dos sesiones anteriores comparables dentro de los 30 días previos, según disciplina, tipo, objetivo, estructura y modalidad; si ambas duraciones constan, tolerancia máxima 25%. Nunca selecciones comparables por la métrica de resultado. Usa solo métricas presentes; no infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones. Calcula IF únicamente con filters.ftp_w. Separa observación, cálculo, interpretación y limitaciones. La planificación diaria solo se evalúa si se entrega una fuente verificable; la planificación general debe ser vigente en la fecha analizada."
         : "Analiza la cohorte completa. OLS solo con fechas reales y al menos cinco observaciones válidas. Informa n válido, pendiente, cambio estimado y R² cuando corresponda. R² no implica causalidad."
     ].join("\n");
 
