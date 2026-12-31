@@ -86,7 +86,7 @@ const COMPARABLE_SESSION_FIELDS = [
   ["session_type", "type", "activity_type", "workout_type"],
   ["objective", "session_objective", "purpose"],
   ["structure", "workout_structure", "interval_structure"],
-  ["modality", "environment", "indoor_outdoor", "session_mode"]
+  ["modality", "environment", "indoor_outdoor", "session_mode", "context", "training_context", "phase"]
 ];
 
 function firstPresent(record, keys) {
