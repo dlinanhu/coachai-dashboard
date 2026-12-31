@@ -610,7 +610,25 @@ export default {
         analysis_type: analysisType,
         estimated_input_tokens: tokenBudget.estimated_input_tokens,
         reserved_output_tokens: tokenBudget.reserved_output_tokens,
-        usable_budget: tokenBudget.usable_budget
+        usable_budget: tokenBudget.usable_budget,
+        diagnostics: {
+          message_bytes: new TextEncoder().encode(JSON.stringify(messages)).length,
+          system_prompt_chars: system.length,
+          selected_prompt_chars: selectedPrompt.length,
+          methodology_chars: extractSections(prompts.standard, [
+            "1. Principio de comunicación",
+            "2. Comparabilidad antes de calcular",
+            "3. Estadística descriptiva mínima",
+            "4. Tendencia matemática",
+            "9. Calidad de datos y ausencia de información"
+          ], 4200).length,
+          user_payload_bytes: new TextEncoder().encode(JSON.stringify({ ...userData, athlete_context: selectedAthleteContext })).length,
+          athlete_context_bytes: new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length,
+          sessions_in_cohort: payload.sessions.length,
+          comparable_sessions: userData.previous_comparable_sessions?.length ?? 0,
+          statistics_bytes: new TextEncoder().encode(JSON.stringify(payload.statistics)).length,
+          context_reduction_count: reductionLog.length
+        }
       }, 413, cors);
     }
 
