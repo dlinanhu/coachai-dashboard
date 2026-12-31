@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dashboard_version": "0.2",
-  "updated_at": "2026-12-30",
+  "updated_at": "2026-12-31",
   "source": "athleteProfile — registros privados revisados y depurados",
   "privacy": "Solo métricas deportivas agregadas. Sin datos médicos, biométricos de recuperación, identificadores ni ubicaciones precisas.",
   "goals": [
@@ -20,11 +20,11 @@
     "ftp_w": 134,
     "ftp_status": "Estimación operativa del test de 20 min del 24/12/2026",
     "period_days": 30,
-    "total_hours": 23.4,
-    "sessions": 24,
-    "cycling_hours": 16.9,
-    "cycling_sessions": 14,
-    "cycling_km": 411.2,
+    "total_hours": 24.4,
+    "sessions": 25,
+    "cycling_hours": 17.9,
+    "cycling_sessions": 15,
+    "cycling_km": 435.1,
     "running_hours": 2.2,
     "running_sessions": 4,
     "running_km": 14.9,
@@ -111,8 +111,13 @@
   "insights": [
     {
       "type": "observation",
-      "title": "Nueva sesión de rodillo incorporada",
-      "body": "El 30/12 se registró una sesión de 60 min con 88 W medios, 91 W de potencia normalizada, FC media de 115 ppm y cadencia de 82 rpm. El canal de potencia fue fiable; el análisis de desacoplamiento no fue comparable."
+      "title": "Sesión reciente de Z2 incorporada",
+      "body": "El 30/12 se registró una sesión de 60 min con 88 W medios, 91 W NP, FC media de 115 ppm y cadencia de 82 rpm."
+    },
+    {
+      "type": "observation",
+      "title": "Sesión de calidad incorporada",
+      "body": "El 31/12 se completó un rodillo de 57 min con 95 W medios, 105 W NP y tres intervalos de 8 min a 120, 125 y 127 W. FC media de los intervalos: 136, 141 y 145 ppm; cadencia: 91–93 rpm."
     },
     {
       "type": "baseline",
@@ -369,6 +374,17 @@
       "cadence": 82,
       "category": "Rodillo Z2",
       "kind": "Rodillo Z2 ~60 min",
+      "time_of_day": "Mañana"
+    },
+    {
+      "date": "2026-12-31",
+      "start_local": "09:19",
+      "minutes": 57,
+      "avg_w": 95,
+      "np_w": 105,
+      "cadence": 85,
+      "category": "Calidad",
+      "kind": "Rodillo calidad",
       "time_of_day": "Mañana"
     }
   ],
