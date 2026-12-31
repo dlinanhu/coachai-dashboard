@@ -504,13 +504,46 @@ export default {
       tokenBudget = calculateTokenBudget(messages, budgetOptions);
     }
     if (!tokenBudget.fits) {
+      // Aggregate-only diagnostics: expose sizes, never prompt text, athlete data,
+      // source paths, credentials, or biometric values.
+      const encoder = new TextEncoder();
+      const systemBytes = encoder.encode(messages.find(message => message.role === "system")?.content || "").length;
+      const userBytes = encoder.encode(messages.find(message => message.role === "user")?.content || "").length;
+      const contextBytes = encoder.encode(JSON.stringify(selectedAthleteContext)).length;
+      const stableRemaining = Array.isArray(selectedAthleteContext.stable_and_operational)
+        ? selectedAthleteContext.stable_and_operational.length
+        : Object.keys(selectedAthleteContext.stable_and_operational || {}).length;
+      const activityRemaining = Array.isArray(selectedAthleteContext.recent_activity_records)
+        ? selectedAthleteContext.recent_activity_records.length : 0;
+      const recoveryRemaining = Array.isArray(selectedAthleteContext.recent_recovery_records)
+        ? selectedAthleteContext.recent_recovery_records.length
+        : selectedAthleteContext.recent_recovery_records ? 1 : 0;
       return json({
         error: "La solicitud de este análisis supera el presupuesto seguro incluso sin más contexto secundario.",
         diagnostic: "TOKEN_BUDGET_EXCEEDED",
         analysis_type: analysisType,
         estimated_input_tokens: tokenBudget.estimated_input_tokens,
         reserved_output_tokens: tokenBudget.reserved_output_tokens,
-        usable_budget: tokenBudget.usable_budget
+        usable_budget: tokenBudget.usable_budget,
+        budget_breakdown: {
+          system_bytes: systemBytes,
+          user_bytes: userBytes,
+          context_bytes_remaining: contextBytes,
+          selected_prompt_chars: selectedPrompt.length,
+          methodology_chars: extractSections(prompts.standard, [
+            "1. Principio de comunicación",
+            "2. Comparabilidad antes de calcular",
+            "3. Estadística descriptiva mínima",
+            "4. Tendencia matemática",
+            "9. Calidad de datos y ausencia de información"
+          ], 4200).length,
+          cohort_session_count: payload.sessions.length,
+          secondary_fragments_remaining: stableRemaining + activityRemaining + recoveryRemaining,
+          secondary_reduction_count: reductionLog.length,
+          configured_tpm_limit: budgetOptions.tpmLimit,
+          configured_safety_margin: budgetOptions.safetyMargin,
+          configured_request_limit: budgetOptions.requestLimit
+        }
       }, 413, cors);
     }
 
