@@ -69,3 +69,15 @@ test("token reduction budget scales with the number of secondary context fragmen
   assert.match(worker, /attempt < maxReductionAttempts/);
   assert.doesNotMatch(worker, /attempt < 12/);
 });
+
+test("token budget failure exposes aggregate size diagnostics without athlete content", () => {
+  assert.match(worker, /budget_breakdown:/);
+  assert.match(worker, /system_bytes: systemBytes/);
+  assert.match(worker, /user_bytes: userBytes/);
+  assert.match(worker, /context_bytes_remaining: contextBytes/);
+  assert.match(worker, /selected_prompt_chars: selectedPrompt\.length/);
+  assert.match(worker, /cohort_session_count: payload\.sessions\.length/);
+  assert.match(worker, /secondary_fragments_remaining:/);
+  assert.match(worker, /configured_request_limit: budgetOptions\.requestLimit/);
+  assert.doesNotMatch(worker, /budget_breakdown:\s*\{[\s\S]{0,1200}athlete_context:\s*selectedAthleteContext/);
+});
