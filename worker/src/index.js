@@ -405,7 +405,7 @@ export default {
       }
       let diagnosticUpstream;
       try {
-        diagnosticUpstream = await fetch(String(env.AI_BASE_URL).replace(/\\/+$/, "") + "/chat/completions", {
+        diagnosticUpstream = await fetch(String(env.AI_BASE_URL).replace(/\/+$/, "") + "/chat/completions", {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + env.AI_API_KEY,
