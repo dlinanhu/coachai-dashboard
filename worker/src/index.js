@@ -362,6 +362,89 @@ export default {
     );
     if (!turnstileValid) return json({ error: "Verificación de seguridad fallida. Inténtalo nuevamente." }, 403, cors);
 
+    // Controlled diagnostic: same analytical cohort and statistics, but a
+    // deliberately tiny prompt (under ~100 tokens), no AthleteProfile context,
+    // and a 100-token output cap. This does not alter normal analysis behavior.
+    if (payload.diagnostic_mode === "minimal_prompt") {
+      const diagnosticMessages = [
+        {
+          role: "system",
+          content: "Eres CoachAI. Resume en español los datos deportivos recibidos. Usa solo los datos y estadísticas proporcionados; no inventes información. Señala una observación descriptiva y una limitación. Sé conciso."
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            analysis_type: payload.analysis_type,
+            dataset: payload.dataset,
+            filters: payload.filters,
+            cohort: payload.cohort,
+            sessions: payload.sessions,
+            statistics: payload.statistics,
+            data_quality: payload.data_quality
+          })
+        }
+      ];
+      const diagnosticBudgetOptions = {
+        tpmLimit: Number.parseInt(env.AI_TPM_LIMIT || "8000", 10),
+        safetyMargin: Number.parseInt(env.AI_TPM_SAFETY_MARGIN ?? "1000", 10),
+        maxOutputTokens: 100,
+        requestLimit: Number.parseInt(env.AI_REQUEST_TOKEN_BUDGET || "7000", 10)
+      };
+      const diagnosticBudget = calculateTokenBudget(diagnosticMessages, diagnosticBudgetOptions);
+      if (!diagnosticBudget.fits) {
+        return json({
+          error: "Incluso la prueba con prompt mínimo supera el presupuesto seguro.",
+          diagnostic: "MINIMAL_PROMPT_BUDGET_EXCEEDED",
+          estimated_input_tokens: diagnosticBudget.estimated_input_tokens,
+          reserved_output_tokens: diagnosticBudget.reserved_output_tokens,
+          usable_budget: diagnosticBudget.usable_budget,
+          diagnostic_prompt_chars: diagnosticMessages[0].content.length,
+          user_payload_bytes: new TextEncoder().encode(diagnosticMessages[1].content).length,
+          cohort_session_count: payload.sessions.length
+        }, 413, cors);
+      }
+      let diagnosticUpstream;
+      try {
+        diagnosticUpstream = await fetch(String(env.AI_BASE_URL).replace(/\/+$/, "") + "/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.AI_API_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: env.AI_MODEL,
+            messages: diagnosticMessages,
+            temperature: 0.2,
+            max_tokens: 100
+          })
+        });
+      } catch {
+        return json({ error: "No se pudo conectar con el proveedor de IA.", diagnostic: "MINIMAL_PROMPT_PROVIDER_CONNECTION_ERROR" }, 502, cors);
+      }
+      if (!diagnosticUpstream.ok) {
+        const detail = (await diagnosticUpstream.text()).slice(0, 400);
+        return json({ error: "El proveedor rechazó la prueba mínima: HTTP " + diagnosticUpstream.status, diagnostic: "MINIMAL_PROMPT_PROVIDER_ERROR", detail }, 502, cors);
+      }
+      const diagnosticResult = await diagnosticUpstream.json().catch(() => null);
+      const diagnosticAnalysis = diagnosticResult?.choices?.[0]?.message?.content;
+      if (typeof diagnosticAnalysis !== "string" || !diagnosticAnalysis.trim()) {
+        return json({ error: "El proveedor no devolvió contenido en la prueba mínima.", diagnostic: "MINIMAL_PROMPT_EMPTY_RESPONSE" }, 502, cors);
+      }
+      return json({
+        analysis: diagnosticAnalysis,
+        diagnostic_mode: "minimal_prompt",
+        model: env.AI_MODEL,
+        token_budget: {
+          estimated_input_tokens: diagnosticBudget.estimated_input_tokens,
+          reserved_output_tokens: diagnosticBudget.reserved_output_tokens,
+          usable_budget: diagnosticBudget.usable_budget,
+          cohort_session_count: payload.sessions.length,
+          prompt_chars: diagnosticMessages[0].content.length,
+          user_payload_bytes: new TextEncoder().encode(diagnosticMessages[1].content).length
+        }
+      }, 200, cors);
+    }
+
     let prompts;
     try {
       prompts = await loadPromptBundle(env);
