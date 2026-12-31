@@ -98,8 +98,8 @@ function firstPresent(record, keys) {
 }
 
 function normalizeComparableValue(value) {
-  return String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .trim().toLowerCase().replace(/\\s+/g, " ");
+  return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 function sessionDurationMinutes(session) {
@@ -119,7 +119,7 @@ function sessionDurationMinutes(session) {
  */
 export function selectComparableSessions(sessions, options = {}) {
   if (!Array.isArray(sessions)) throw new Error("INVALID_SESSION_ARRAY");
-  const ordered = [...sessions].filter(x => x && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.date || "")))
+  const ordered = [...sessions].filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const latest = ordered.at(-1) || null;
   if (!latest) return { sessions: [], candidate_count: 0, within_window_count: 0, excluded_count: 0, window_days: 30 };
