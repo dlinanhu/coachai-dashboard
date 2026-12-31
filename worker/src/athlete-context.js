@@ -39,7 +39,7 @@ function leafSections(markdown) {
 }
 
 function categoryFor(path) {
-  if (/^director\/.+?(?:season|temporada).*plan|^director\\/.+?plan.*(?:season|temporada)/i.test(path)) return "plan";
+  if (path.startsWith("director/") && /(?:season|temporada).*plan|plan.*(?:season|temporada)/i.test(path)) return "plan";
   if (path.startsWith("Activities/")) return "activity";
   if (path.startsWith("recovery/")) return "recovery";
   return CATEGORY_BY_SOURCE[path] || "operational";
