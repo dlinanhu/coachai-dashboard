@@ -277,18 +277,29 @@ function buildMessages(payload, prompts, kind) {
     "=== PROMPT DE ANÁLISIS ===",
     selectedPrompt,
     "",
-    "=== ESTÁNDAR METODOLÓGICO ===",
-    extractSections(prompts.standard, [
-      "1. Principio de comunicación",
-      "2. Comparabilidad antes de calcular",
-      "3. Estadística descriptiva mínima",
-      "4. Tendencia matemática",
-      "5. Niveles de evidencia y lenguaje",
-      "6. Interpretación específica del deporte",
-      "8. Estructura del insight del dashboard",
-      "9. Calidad de datos y ausencia de información",
-      "10. Validación y trazabilidad"
-    ], 6500)
+    ...(kind === "latest" ? [
+      "=== ESTÁNDAR METODOLÓGICO APLICABLE ===",
+      extractSections(prompts.standard, [
+        "1. Principio de comunicación",
+        "2. Comparabilidad antes de calcular",
+        "3. Estadística descriptiva mínima",
+        "9. Calidad de datos y ausencia de información",
+        "10. Validación y trazabilidad"
+      ], 2200)
+    ] : [
+      "=== ESTÁNDAR METODOLÓGICO ===",
+      extractSections(prompts.standard, [
+        "1. Principio de comunicación",
+        "2. Comparabilidad antes de calcular",
+        "3. Estadística descriptiva mínima",
+        "4. Tendencia matemática",
+        "5. Niveles de evidencia y lenguaje",
+        "6. Interpretación específica del deporte",
+        "8. Estructura del insight del dashboard",
+        "9. Calidad de datos y ausencia de información",
+        "10. Validación y trazabilidad"
+      ], 6500)
+    ])
   ].join("\n");
   const user = [
     kind === "latest"
