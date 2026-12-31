@@ -63,3 +63,9 @@ test("Worker limits the shared methodology context to essential sections", () =>
   assert.match(worker, /\], 4200\)/);
   assert.doesNotMatch(worker, /"10\. Validación y trazabilidad",\s*\n\s*\], 6500\)/);
 });
+
+test("token reduction budget scales with the number of secondary context fragments", () => {
+  assert.match(worker, /const maxReductionAttempts = stableCount \+ activityCount \+ recoveryCount \+ 2/);
+  assert.match(worker, /attempt < maxReductionAttempts/);
+  assert.doesNotMatch(worker, /attempt < 12/);
+});
