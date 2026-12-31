@@ -69,3 +69,10 @@ test("token reduction budget scales with the number of secondary context fragmen
   assert.match(worker, /attempt < maxReductionAttempts/);
   assert.doesNotMatch(worker, /attempt < 12/);
 });
+
+test("minimal GPT-OSS probe reserves completion space for low-effort reasoning", () => {
+  assert.match(worker, /max_completion_tokens: 512/);
+  assert.match(worker, /reasoning_effort: "low"/);
+  assert.match(worker, /include_reasoning: false/);
+  assert.match(worker, /provider_finish_reason:/);
+});
