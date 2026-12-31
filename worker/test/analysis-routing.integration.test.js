@@ -19,7 +19,7 @@ test("Worker selects one prompt and includes analysis type in cache identity", (
 });
 
 test("latest-session request uses the latest session and comparable-session selector", () => {
-  assert.match(worker, /previousComparable = sessions\.slice\(0, -1\)\.slice\(-5\)\.reverse\(\)/);
+  assert.match(worker, /previousComparable = selectComparableSessions\(sessions\)\.sessions/);
   assert.match(worker, /analysisType === "latest_session"/);
 });
 
@@ -49,7 +49,7 @@ test("dashboard inline JavaScript parses successfully", () => {
 
 test("latest-session payload is compact and trend payload retains the full cohort", () => {
   assert.match(worker, /latest_session: sortedSessions\[sortedSessions\.length - 1\] \|\| null/);
-  assert.match(worker, /previous_comparable_sessions: selectComparableSessions\\(sortedSessions\\)\\.sessions/);
+  assert.match(worker, /previous_comparable_sessions: selectComparableSessions\(sortedSessions\)\.sessions/);
   assert.match(worker, /sessions: sortedSessions/);
   assert.match(worker, /analysisType === "latest_session"/);
 });
