@@ -1,4 +1,4 @@
-import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, PRIVACY_POLICY_VERSION } from "./context-engine.js";
+import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, selectComparableSessions, PRIVACY_POLICY_VERSION } from "./context-engine.js";
 import { buildAthleteFragments, selectAndProtectAthleteContext } from "./athlete-context.js";
 
 const PROMPT_REPO = "dlinanhu/athleteProfile";
@@ -30,7 +30,7 @@ async function fetchPromptFile(token, path) {
       const errorBody = JSON.parse(responseText);
       githubMessage = typeof errorBody.message === "string" ? errorBody.message : "";
     } catch {
-      githubMessage = responseText.replace(/\\s+/g, " ").trim();
+      githubMessage = responseText.replace(/\s+/g, " ").trim();
     }
     throw new Error("GITHUB_HTTP_" + response.status + (githubMessage ? ": " + githubMessage : ""));
   }
@@ -80,10 +80,16 @@ async function loadAthleteContext(token, payload, env) {
     : sport.includes("walk") ? "Activities/walking"
     : "Activities/bicicleta";
   const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  const activePlanPointer = await fetchPromptFile(token, "director/ACTIVE_SEASON_PLAN.md");
+  const activePlanMatch = activePlanPointer.content.match(/^\s*active_plan\s*:\s*["']?([^"'\s#]+)["']?\s*$/im);
+  const seasonPlanPath = activePlanMatch?.[1] || "";
+  if (!seasonPlanPath.startsWith("director/") || !seasonPlanPath.endsWith(".md") || seasonPlanPath.includes("..")) {
+    throw new Error("ACTIVE_SEASON_PLAN_POINTER_INVALID");
+  }
   const [profile, current, season, playbook, decisions, activityFiles, recoveryFiles] = await Promise.all([
     fetchPromptFile(token, "athlete_profile.md"),
     fetchPromptFile(token, "director/02_CURRENT_STATE.md"),
-    fetchPromptFile(token, "director/04_SEASON_PLAN_2027.md"),
+    fetchPromptFile(token, seasonPlanPath),
     fetchPromptFile(token, "director/01_PLAYBOOK.md"),
     fetchPromptFile(token, "director/03_DECISION_LOG.md"),
     fetchDirectoryFiles(token, activityFolder),
@@ -120,7 +126,7 @@ async function loadAthleteContext(token, payload, env) {
   const records = [
     { path: "athlete_profile.md", sha: profile.sha, content: profile.content },
     { path: "director/02_CURRENT_STATE.md", sha: current.sha, content: current.content },
-    { path: "director/04_SEASON_PLAN_2027.md", sha: season.sha, content: season.content },
+    { path: seasonPlanPath, sha: season.sha, content: season.content },
     { path: "director/01_PLAYBOOK.md", sha: playbook.sha, content: playbook.content },
     { path: "director/03_DECISION_LOG.md", sha: decisions.sha, content: decisions.content },
     ...activityRecords,
@@ -231,7 +237,7 @@ function validatePayload(p) {
 function buildMessages(payload, prompts, kind) {
   const sessions = [...payload.sessions].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   const latestSession = sessions[sessions.length - 1] || null;
-  const previousComparable = sessions.slice(0, -1).slice(-5).reverse();
+  const previousComparable = selectComparableSessions(sessions).sessions;
   const common = {
     dataset_version: payload.dataset?.version || "unknown",
     overview: { ftp_w: payload.filters.ftp_w ?? null },
@@ -530,7 +536,7 @@ export default {
     ], 4200),
       "",
       analysisType === "latest_session"
-        ? "Usa la fecha máxima de la cohorte. Compara solo con hasta cinco sesiones anteriores del mismo arreglo. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w."
+        ? "Usa la fecha máxima de la cohorte. Compara con un máximo de dos sesiones anteriores comparables, dentro de los 30 días previos. Exige coincidencia en los metadatos compartidos de disciplina, tipo, objetivo, estructura y modalidad; cuando ambas sesiones tengan duración explícita, admite una diferencia máxima de 25%. Nunca uses la métrica de resultado para seleccionar comparables. No infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones si faltan. Calcula IF solo con filters.ftp_w."
         : "Analiza la cohorte completa. OLS solo con fechas reales y al menos cinco observaciones válidas. Informa n válido, pendiente, cambio estimado y R² cuando corresponda. R² no implica causalidad."
     ].join("\n");
 
@@ -541,7 +547,7 @@ export default {
           filters: payload.filters,
           cohort: payload.cohort,
           latest_session: sortedSessions[sortedSessions.length - 1] || null,
-          previous_comparable_sessions: sortedSessions.slice(0, -1).slice(-5).reverse(),
+          previous_comparable_sessions: selectComparableSessions(sortedSessions).sessions,
           statistics: payload.statistics,
           data_quality: payload.data_quality
         }
@@ -557,7 +563,7 @@ export default {
       { role: "system", content: system },
       { role: "user", content: [
         analysisType === "latest_session"
-          ? "Analiza la última sesión y compárala con hasta cinco sesiones anteriores de esta cohorte."
+          ? "Analiza la última sesión y compárala con un máximo de dos sesiones anteriores comparables dentro de los 30 días previos. Si no hay comparables, indícalo."
           : "Analiza la evolución de toda la cohorte y sus estadísticas.",
         "La cohorte original tiene exactamente " + payload.sessions.length + " sesiones. Respeta filtros, fechas, n válido y limitaciones.",
         JSON.stringify({ ...userData, athlete_context: context })

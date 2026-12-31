@@ -80,6 +80,82 @@ export function findActivityCandidate(files, date) {
 }
 
 
+
+const COMPARABLE_SESSION_FIELDS = [
+  ["sport", "discipline"],
+  ["session_type", "type", "activity_type", "workout_type"],
+  ["objective", "session_objective", "purpose"],
+  ["structure", "workout_structure", "interval_structure"],
+  ["modality", "environment", "indoor_outdoor", "session_mode", "context", "training_context", "phase"]
+];
+
+function firstPresent(record, keys) {
+  for (const key of keys) {
+    const value = record?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== "") return value;
+  }
+  return null;
+}
+
+function normalizeComparableValue(value) {
+  return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function sessionDurationMinutes(session) {
+  const seconds = firstPresent(session, ["duration_seconds", "duration_s", "elapsed_seconds"]);
+  if (Number.isFinite(Number(seconds)) && Number(seconds) > 0) return Number(seconds) / 60;
+  const minutes = firstPresent(session, ["duration_minutes", "duration_min"]);
+  if (Number.isFinite(Number(minutes)) && Number(minutes) > 0) return Number(minutes);
+  return null;
+}
+
+/**
+ * Select up to two prior sessions that are structurally comparable to the
+ * latest session. Only metadata shared by both records is used as a gate;
+ * missing metadata is never fabricated. Duration is considered comparable
+ * within +/-25% when both records provide an explicit duration in minutes
+ * or seconds. The selected performance metric is never used for inclusion.
+ */
+export function selectComparableSessions(sessions, options = {}) {
+  if (!Array.isArray(sessions)) throw new Error("INVALID_SESSION_ARRAY");
+  const ordered = [...sessions].filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const latest = ordered.at(-1) || null;
+  if (!latest) return { sessions: [], candidate_count: 0, within_window_count: 0, excluded_count: 0, window_days: 30 };
+
+  const latestTime = Date.parse(latest.date + "T00:00:00Z");
+  const candidates = ordered.slice(0, -1).filter(session => {
+    const time = Date.parse(session.date + "T00:00:00Z");
+    const ageDays = (latestTime - time) / 86400000;
+    return ageDays > 0 && ageDays <= 30;
+  });
+
+  const comparable = candidates.filter(candidate => {
+    for (const aliases of COMPARABLE_SESSION_FIELDS) {
+      const currentValue = firstPresent(latest, aliases);
+      const candidateValue = firstPresent(candidate, aliases);
+      if (currentValue !== null && candidateValue !== null &&
+          normalizeComparableValue(currentValue) !== normalizeComparableValue(candidateValue)) return false;
+    }
+    const latestDuration = sessionDurationMinutes(latest);
+    const candidateDuration = sessionDurationMinutes(candidate);
+    if (latestDuration !== null && candidateDuration !== null) {
+      const ratio = candidateDuration / latestDuration;
+      if (ratio < 0.75 || ratio > 1.25) return false;
+    }
+    return true;
+  }).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 2);
+
+  return {
+    sessions: comparable,
+    candidate_count: ordered.length - 1,
+    within_window_count: candidates.length,
+    excluded_count: candidates.length - comparable.length,
+    window_days: 30
+  };
+}
+
 export function createFragment(input) {
   const fragment = {
     source_path: input.source_path,

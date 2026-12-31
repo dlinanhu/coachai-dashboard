@@ -47,11 +47,11 @@ La fuente oficial es el repositorio privado `dlinanhu/athleteProfile`. El Worker
 **Contexto deportivo**
 - `athlete_profile.md`: perfil estable, objetivos y principios.
 - `director/02_CURRENT_STATE.md`: situación y prioridades operativas.
-- `director/04_SEASON_PLAN_2027.md`: objetivos y arquitectura de temporada.
+- `director/ACTIVE_SEASON_PLAN.md`: puntero estable al documento de planificación general activo; el destino puede cambiar de ciclo y nombre sin modificar el Worker.
 - `director/01_PLAYBOOK.md`: principios de decisión del Director Deportivo.
 - Últimas fichas disponibles de la disciplina y registros recientes de `recovery/`.
 
-El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. El Worker extrae secciones de los documentos reales, construye fragmentos con procedencia, SHA, referencia, categoría, estado, sensibilidad, política y hash de contenido, y aplica selección y privacidad antes de serializar. Las secciones no se recortan por primeras líneas ni por un límite silencioso de caracteres. Si hay varias fichas de actividad para la misma fecha, la carga falla de forma controlada en lugar de elegir una arbitrariamente. Los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias.
+Para la planificación general, el Worker resuelve el archivo indicado por `director/ACTIVE_SEASON_PLAN.md`; no depende de un nombre de archivo ni de un año de temporada codificado. El contexto se construye dinámicamente según el deporte y las fechas de la cohorte recibida. El Worker extrae secciones de los documentos reales, construye fragmentos con procedencia, SHA, referencia, categoría, estado, sensibilidad, política y hash de contenido, y aplica selección y privacidad antes de serializar. Las secciones no se recortan por primeras líneas ni por un límite silencioso de caracteres. Si hay varias fichas de actividad para la misma fecha, la carga falla de forma controlada en lugar de elegir una arbitrariamente. Los datos de la cohorte y sus estadísticas siguen siendo los únicos que determinan filtros, n y tendencias.
 
 La huella SHA del conjunto de documentos, registros, fragmentos seleccionados y versión de política forma parte de la clave de caché y se devuelve como `athlete_context_version`. La respuesta pública solo expone conteos de archivos/fragmentos; no devuelve rutas internas de AthleteProfile. Si no se puede leer o seleccionar el contexto requerido, el Worker falla de forma explícita y no genera un análisis sin contexto.
 

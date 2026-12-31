@@ -11,7 +11,8 @@ import {
   estimateInputTokens,
   calculateTokenBudget,
   reduceSecondaryContext,
-  selectRelevantContext
+  selectRelevantContext,
+  selectComparableSessions
 } from "../src/context-engine.js";
 
 test("sport mapping is explicit and rejects unknown sports", () => {
@@ -314,4 +315,38 @@ test("fragment-array budget reduction preserves higher-priority fragments when t
   assert.equal(reduced.fits, true);
   assert.equal(reduced.context.stable_and_operational.length, 1);
   assert.equal(reduced.context.stable_and_operational[0].priority, 80);
+});
+
+
+test("latest-session comparison selects at most two comparable prior sessions within 30 days", () => {
+  const sessions = [
+    { date: "2026-11-20", sport: "cycling", session_type: "z2", duration_minutes: 120, avg_power_w: 90 },
+    { date: "2026-12-10", sport: "cycling", session_type: "z2", duration_minutes: 125, avg_power_w: 92 },
+    { date: "2026-12-18", sport: "cycling", session_type: "z2", duration_minutes: 118, avg_power_w: 95 },
+    { date: "2026-12-20", sport: "cycling", session_type: "intervals", duration_minutes: 120, avg_power_w: 110 },
+    { date: "2026-12-29", sport: "cycling", session_type: "z2", duration_minutes: 120, avg_power_w: 88 }
+  ];
+  const result = selectComparableSessions(sessions);
+  assert.deepEqual(result.sessions.map(x => x.date), ["2026-12-18", "2026-12-10"]);
+  assert.equal(result.window_days, 30);
+  assert.equal(result.sessions.length, 2);
+});
+
+test("latest-session comparison excludes sessions older than 30 days and mismatched duration", () => {
+  const sessions = [
+    { date: "2026-11-01", sport: "cycling", session_type: "z2", duration_minutes: 120 },
+    { date: "2026-12-20", sport: "cycling", session_type: "z2", duration_minutes: 60 },
+    { date: "2026-12-29", sport: "cycling", session_type: "z2", duration_minutes: 120 }
+  ];
+  const result = selectComparableSessions(sessions);
+  assert.deepEqual(result.sessions, []);
+  assert.equal(result.within_window_count, 1);
+});
+
+test("latest-session comparison never uses selected outcome metric as a comparability gate", () => {
+  const result = selectComparableSessions([
+    { date: "2026-12-20", session_type: "z2", avg_power_w: 50 },
+    { date: "2026-12-29", session_type: "z2", avg_power_w: 120 }
+  ]);
+  assert.equal(result.sessions.length, 1);
 });
