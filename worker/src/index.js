@@ -30,7 +30,7 @@ async function fetchPromptFile(token, path) {
       const errorBody = JSON.parse(responseText);
       githubMessage = typeof errorBody.message === "string" ? errorBody.message : "";
     } catch {
-      githubMessage = responseText.replace(/\\s+/g, " ").trim();
+      githubMessage = responseText.replace(/\s+/g, " ").trim();
     }
     throw new Error("GITHUB_HTTP_" + response.status + (githubMessage ? ": " + githubMessage : ""));
   }
@@ -81,7 +81,7 @@ async function loadAthleteContext(token, payload, env) {
     : "Activities/bicicleta";
   const dates = [...new Set((payload.sessions || []).map(s => String(s.date || "")).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   const activePlanPointer = await fetchPromptFile(token, "director/ACTIVE_SEASON_PLAN.md");
-  const activePlanMatch = activePlanPointer.content.match(/^\\s*active_plan\\s*:\\s*["']?([^"'\\s#]+)["']?\\s*$/im);
+  const activePlanMatch = activePlanPointer.content.match(/^\s*active_plan\s*:\s*["']?([^"'\s#]+)["']?\s*$/im);
   const seasonPlanPath = activePlanMatch?.[1] || "";
   if (!seasonPlanPath.startsWith("director/") || !seasonPlanPath.endsWith(".md") || seasonPlanPath.includes("..")) {
     throw new Error("ACTIVE_SEASON_PLAN_POINTER_INVALID");
