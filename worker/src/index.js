@@ -387,7 +387,7 @@ export default {
       const diagnosticBudgetOptions = {
         tpmLimit: Number.parseInt(env.AI_TPM_LIMIT || "8000", 10),
         safetyMargin: Number.parseInt(env.AI_TPM_SAFETY_MARGIN ?? "1000", 10),
-        maxOutputTokens: 100,
+        maxOutputTokens: 512,
         requestLimit: Number.parseInt(env.AI_REQUEST_TOKEN_BUDGET || "7000", 10)
       };
       const diagnosticBudget = calculateTokenBudget(diagnosticMessages, diagnosticBudgetOptions);
@@ -415,7 +415,9 @@ export default {
             model: env.AI_MODEL,
             messages: diagnosticMessages,
             temperature: 0.2,
-            max_tokens: 100
+            max_completion_tokens: 512,
+            reasoning_effort: "low",
+            include_reasoning: false
           })
         });
       } catch {
@@ -426,9 +428,18 @@ export default {
         return json({ error: "El proveedor rechazó la prueba mínima: HTTP " + diagnosticUpstream.status, diagnostic: "MINIMAL_PROMPT_PROVIDER_ERROR", detail }, 502, cors);
       }
       const diagnosticResult = await diagnosticUpstream.json().catch(() => null);
-      const diagnosticAnalysis = diagnosticResult?.choices?.[0]?.message?.content;
+      const diagnosticChoice = diagnosticResult?.choices?.[0];
+      const diagnosticMessage = diagnosticChoice?.message;
+      const diagnosticAnalysis = diagnosticMessage?.content;
       if (typeof diagnosticAnalysis !== "string" || !diagnosticAnalysis.trim()) {
-        return json({ error: "El proveedor no devolvió contenido en la prueba mínima.", diagnostic: "MINIMAL_PROMPT_EMPTY_RESPONSE" }, 502, cors);
+        return json({
+          error: "El proveedor no devolvió texto visible en la prueba mínima.",
+          diagnostic: "MINIMAL_PROMPT_EMPTY_RESPONSE",
+          provider_finish_reason: diagnosticChoice?.finish_reason || null,
+          provider_completion_tokens: diagnosticResult?.usage?.completion_tokens ?? null,
+          provider_reasoning_tokens: diagnosticResult?.usage?.completion_tokens_details?.reasoning_tokens ?? null,
+          reasoning_field_present: typeof diagnosticMessage?.reasoning === "string" && diagnosticMessage.reasoning.length > 0
+        }, 502, cors);
       }
       return json({
         analysis: diagnosticAnalysis,
