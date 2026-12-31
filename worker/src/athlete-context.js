@@ -4,7 +4,6 @@ const SOURCE_REF = "main";
 const CATEGORY_BY_SOURCE = {
   "athlete_profile.md": "stable",
   "director/02_CURRENT_STATE.md": "operational",
-  "director/04_SEASON_PLAN_2027.md": "plan",
   "director/01_PLAYBOOK.md": "methodology",
   "director/03_DECISION_LOG.md": "decision"
 };
@@ -40,6 +39,7 @@ function leafSections(markdown) {
 }
 
 function categoryFor(path) {
+  if (/^director\\/.+?(?:season|temporada).*plan|^director\\/.+?plan.*(?:season|temporada)/i.test(path)) return "plan";
   if (path.startsWith("Activities/")) return "activity";
   if (path.startsWith("recovery/")) return "recovery";
   return CATEGORY_BY_SOURCE[path] || "operational";
