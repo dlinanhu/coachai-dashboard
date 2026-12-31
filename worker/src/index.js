@@ -484,7 +484,17 @@ export default {
     let messages = buildMessages(selectedAthleteContext);
     let tokenBudget = calculateTokenBudget(messages, budgetOptions);
     const reductionLog = [];
-    for (let attempt = 0; !tokenBudget.fits && attempt < 12; attempt++) {
+    // Each reduction pass removes at least one complete secondary fragment.
+    // Derive the bound from the actual context size instead of stopping after
+    // 12 passes; trend cohorts can legitimately contain more than 12 fragments.
+    const stableCount = Array.isArray(selectedAthleteContext.stable_and_operational)
+      ? selectedAthleteContext.stable_and_operational.length
+      : Object.keys(selectedAthleteContext.stable_and_operational || {}).length;
+    const activityCount = Array.isArray(selectedAthleteContext.recent_activity_records)
+      ? selectedAthleteContext.recent_activity_records.length : 0;
+    const recoveryCount = selectedAthleteContext.recent_recovery_records ? 1 : 0;
+    const maxReductionAttempts = stableCount + activityCount + recoveryCount + 2;
+    for (let attempt = 0; !tokenBudget.fits && attempt < maxReductionAttempts; attempt++) {
       const currentBytes = new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length;
       const reduced = reduceSecondaryContext(selectedAthleteContext, Math.max(0, currentBytes - 512));
       if (!reduced.removed.length) break;
