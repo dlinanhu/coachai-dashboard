@@ -251,7 +251,7 @@ async function runCoachAIAnalysis(kind){
   coachAiTurnstileToken=null;
   try{window.turnstile?.reset(coachAiTurnstileWidget);}catch(_){}
   const body=await response.json().catch(()=>({error:'Respuesta no válida del Worker.'}));
-  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||body.diagnostic||null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
+  if(!response.ok){const diagnostic=[body.error||('Error HTTP '+response.status),body.detail||body.diagnostic||null,body.diagnostics?'Desglose: '+JSON.stringify(body.diagnostics):null].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   if(typeof body.analysis!=='string'||!body.analysis.trim())throw new Error('El Worker no devolvió el análisis solicitado.');
   result.innerHTML=renderMarkdown(body.analysis);result.hidden=false;
   status.textContent=(latestMode?'Última sesión':'Evolución y tendencias')+' generado por '+(body.model||'Groq')+' · '+(body.cache==='hit'?'caché':'consulta nueva')+' · '+new Date(body.generated_at).toLocaleString('es-PE')+' · Prompt '+(body.prompt_version||'—').slice(0,12);
