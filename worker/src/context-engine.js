@@ -76,7 +76,9 @@ export function extractTrendMethodology(markdown) {
   const sections = extractMarkdownSections(markdown, section =>
     section.level === 2 && section.heading === "4. Tendencia matemática"
   );
-  return sections.map(section => section.content).join("\n").trim();
+  const methodology = sections.map(section => section.content).join("\n").trim();
+  if (!methodology) throw new Error("TREND_METHODOLOGY_SECTION_MISSING");
+  return methodology;
 }
 
 export function findActivityCandidate(files, date) {
