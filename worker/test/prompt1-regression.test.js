@@ -86,13 +86,15 @@ test("comparable-session selection is capped at two and bounded to 30 days", () 
   assert.deepEqual(result.sessions.map(item => item.date), ["2026-12-20", "2026-12-13"]);
 });
 
-test("latest-session system instructions do not add the trend OLS methodology", () => {
-  const start = worker.indexOf("const system = [", worker.indexOf("async fetch"));
+test("latest-session system instructions remain separate from the trend OLS methodology", () => {
+  const start = worker.indexOf("const system = analysisType === \"latest_session\"", worker.indexOf("const analysisType = payload.analysis_type"));
   const end = worker.indexOf("const sortedSessions", start);
-  assert.ok(start >= 0 && end > start, "active latest-session system builder must exist");
+  assert.ok(start >= 0 && end > start, "active analysis-type system builder must exist");
   const activeSystemBuilder = worker.slice(start, end);
-  assert.match(activeSystemBuilder, /analysisType === "latest_session"/);
-  assert.match(activeSystemBuilder, /OLS solo con fechas reales/);
+  const latestBranch = activeSystemBuilder.split(": [")[0];
+  assert.match(latestBranch, /REGLAS OPERATIVAS/);
+  assert.doesNotMatch(latestBranch, /extractTrendMethodology|MÉTODO OLS/);
+  assert.match(activeSystemBuilder, /extractTrendMethodology\(prompts\.standard\)/);
 });
 
 
