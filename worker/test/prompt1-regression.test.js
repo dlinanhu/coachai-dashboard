@@ -93,3 +93,43 @@ test("latest-session system instructions do not add the trend OLS methodology", 
   assert.match(activeSystemBuilder, /analysisType === "latest_session"/);
   assert.match(activeSystemBuilder, /OLS solo con fechas reales/);
 });
+
+
+function assertPrompt1SourceGuards(source) {
+  assert.match(source, /latest_session:\\s*sortedSessions\\[sortedSessions\\.length - 1\\]\\s*\\|\\|\\s*null/);
+  assert.match(source, /previous_comparable_sessions:\\s*selectComparableSessions\\(sortedSessions\\)\\.sessions/);
+  assert.match(source, /statistics:\\s*payload\\.statistics/);
+  assert.match(source, /data_quality:\\s*payload\\.data_quality/);
+  assert.match(source, /IF = NP \\/ filters\\.ftp_w/);
+  assert.match(source, /nunca potencia media \\/ FTP/);
+}
+
+test("mutation check: detects removal of comparable sessions from the request", () => {
+  const mutated = worker.replace(
+    "previous_comparable_sessions: selectComparableSessions(sortedSessions).sessions,",
+    "previous_comparable_sessions: [],"
+  );
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects removal of statistics from the request", () => {
+  const mutated = worker.replace("statistics: payload.statistics,", "statistics: {},");
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects regression from NP/FTP to average-power/FTP", () => {
+  const mutated = worker.replace("IF = NP / filters.ftp_w", "IF = potencia media / filters.ftp_w");
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects removal of the input budget rejection", () => {
+  const oversized = latestSessionFixture(4000);
+  const correct = calculateTokenBudget(oversized, budgetOptions);
+  const mutatedOptions = { ...budgetOptions, requestLimit: 20000 };
+  const mutated = calculateTokenBudget(oversized, mutatedOptions);
+  assert.equal(correct.fits, false);
+  assert.equal(mutated.fits, true, "mutation must demonstrate that an unsafe budget would be accepted");
+});
