@@ -528,11 +528,10 @@ export default {
     }
 
     const system = [
-      "Eres CoachAI, Analytics Translator especializado en deporte.",
-      "Genera exclusivamente el análisis solicitado: " + (analysisType === "latest_session" ? "última sesión" : "evolución y tendencias") + ".",
-      "El arreglo sessions contiene todos y solo los registros de la cohorte seleccionada. No amplíes ni alteres la cohorte ni sus estadísticas.",
-      "Aplica el prompt específico y el estándar metodológico. El contexto de AthleteProfile es secundario y nunca modifica los datos ni las estadísticas.",
-      "No inventes datos ni infieras métricas ausentes. Responde en español y devuelve únicamente Markdown.",
+      "Eres CoachAI, Analytics Translator deportivo.",
+      analysisType === "latest_session"
+        ? "Analiza la última sesión. La cohorte y sus estadísticas son completas: no las amplíes ni alteres. Sigue el prompt específico; AthleteProfile es contexto secundario y no modifica los datos. No inventes ni infieras métricas ausentes. Responde en español y solo en Markdown."
+        : "Analiza la evolución de la cohorte completa. No alteres sesiones ni estadísticas. Sigue el prompt específico y el estándar metodológico. No inventes ni infieras métricas ausentes. Responde en español y solo en Markdown.",
       "",
       "=== PROMPT ESPECÍFICO ===",
       selectedPrompt,
@@ -549,8 +548,8 @@ export default {
       ]),
       "",
       analysisType === "latest_session"
-        ? "Última sesión: usa la fecha máxima de la cohorte. Compara exclusivamente con hasta dos sesiones anteriores comparables dentro de los 30 días previos, según disciplina, tipo, objetivo, estructura y modalidad; si ambas duraciones constan, tolerancia máxima 25%. Nunca selecciones comparables por la métrica de resultado. Usa solo métricas presentes; no infieras FC, RPE, temperatura, deriva, eficiencia ni sensaciones. Calcula IF exclusivamente como NP / filters.ftp_w (NP dividido entre FTP operativo), nunca como potencia media / FTP; aplica la misma fórmula a comparables con NP disponible. Si falta NP o FTP, no calcules IF. Expresa duraciones mayores de una hora como horas y minutos (150 min = 2 h 30 min). Separa observación, cálculo, interpretación y limitaciones. La planificación diaria solo se evalúa si se entrega una fuente verificable; la planificación general debe ser vigente en la fecha analizada."
-        : "Analiza la cohorte completa. OLS solo con fechas reales y al menos cinco observaciones válidas. Informa n válido, pendiente, cambio estimado y R² cuando corresponda. R² no implica causalidad."
+        ? "Última sesión: usa la fecha máxima. Compara con hasta dos sesiones anteriores comparables de los 30 días previos, según disciplina, tipo, objetivo, estructura y modalidad; si ambas duraciones constan, tolerancia máxima 25%. No selecciones comparables por resultado. Usa solo métricas presentes. IF = NP / filters.ftp_w; nunca potencia media / FTP. Aplica la fórmula a comparables con NP disponible; si falta NP o FTP, omite IF. Duraciones mayores de una hora: horas y minutos. Distingue observación, cálculo, interpretación y limitaciones. Evalúa plan diario solo con fuente verificable y plan general vigente en la fecha."
+        : "OLS solo con fechas reales y al menos cinco observaciones válidas. Informa n, pendiente, cambio estimado y R² cuando corresponda; R² no implica causalidad."
     ].join("\n");
 
     const sortedSessions = [...payload.sessions].sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
@@ -628,7 +627,7 @@ export default {
           message_bytes: new TextEncoder().encode(JSON.stringify(messages)).length,
           system_prompt_chars: system.length,
           selected_prompt_chars: selectedPrompt.length,
-          methodology_chars: extractSections(prompts.standard, [
+          methodology_chars: analysisType === "latest_session" ? 0 : extractSections(prompts.standard, [
             "1. Principio de comunicación",
             "2. Comparabilidad antes de calcular",
             "3. Estadística descriptiva mínima",
