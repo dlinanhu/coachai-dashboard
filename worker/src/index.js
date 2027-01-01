@@ -1,4 +1,4 @@
-import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, selectComparableSessions, PRIVACY_POLICY_VERSION } from "./context-engine.js";
+import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, selectComparableSessions, extractTrendMethodology, PRIVACY_POLICY_VERSION } from "./context-engine.js";
 import { buildAthleteFragments, selectAndProtectAthleteContext } from "./athlete-context.js";
 
 const PROMPT_REPO = "dlinanhu/athleteProfile";
@@ -538,13 +538,7 @@ export default {
       "",
       ...(analysisType === "latest_session" ? [] : [
         "=== ESTÁNDAR METODOLÓGICO ===",
-        extractSections(prompts.standard, [
-          "1. Principio de comunicación",
-          "2. Comparabilidad antes de calcular",
-          "3. Estadística descriptiva mínima",
-          "4. Tendencia matemática",
-          "9. Calidad de datos y ausencia de información"
-        ], 4200)
+        extractTrendMethodology(prompts.standard)
       ]),
       "",
       analysisType === "latest_session"
