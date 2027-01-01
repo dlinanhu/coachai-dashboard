@@ -54,7 +54,7 @@ test("Prompt 1 baseline request fits the configured safe input budget", () => {
 });
 
 test("Prompt 1 regression guard rejects an oversized system prompt", () => {
-  const budget = calculateTokenBudget(latestSessionFixture(1800), budgetOptions);
+  const budget = calculateTokenBudget(latestSessionFixture(4000), budgetOptions);
   assert.equal(budget.fits, false);
   assert.ok(budget.estimated_total_tokens > budget.usable_budget);
 });
