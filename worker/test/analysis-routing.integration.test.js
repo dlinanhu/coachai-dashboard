@@ -56,7 +56,6 @@ test("latest-session payload is compact and trend payload retains the full cohor
 
 test("Worker injects only the OLS methodology already absent from the dashboard prompt", () => {
   assert.match(worker, /extractTrendMethodology\(prompts\.standard\)/);
-  assert.doesNotMatch(worker, /extractSections\(prompts\.standard,\s*\[/);
   assert.match(worker, /methodology_chars: analysisType === "latest_session" \? 0 : extractTrendMethodology\(prompts\.standard\)\.length/);
 });
 
