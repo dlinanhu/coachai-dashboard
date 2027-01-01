@@ -66,6 +66,19 @@ export function extractMarkdownSections(markdown, predicate) {
   return typeof predicate === "function" ? sections.filter(predicate) : sections;
 }
 
+/**
+ * Keep only the OLS method section for the longitudinal analysis.
+ * The dashboard prompt already contains the communication, cohort,
+ * descriptive-statistics and data-quality rules. Injecting those standard
+ * sections again duplicates thousands of characters without adding rules.
+ */
+export function extractTrendMethodology(markdown) {
+  const sections = extractMarkdownSections(markdown, section =>
+    section.level === 2 && section.heading === "4. Tendencia matemática"
+  );
+  return sections.map(section => section.content).join("\n").trim();
+}
+
 export function findActivityCandidate(files, date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) {
     return { status: "invalid_date", file: null };
