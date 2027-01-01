@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { calculateTokenBudget, selectComparableSessions } from "../src/context-engine.js";
 
 const worker = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+const contextEngine = await readFile(new URL("../src/context-engine.js", import.meta.url), "utf8");
 
 const budgetOptions = {
   tpmLimit: 8000,
@@ -92,4 +93,45 @@ test("latest-session system instructions do not add the trend OLS methodology", 
   const activeSystemBuilder = worker.slice(start, end);
   assert.match(activeSystemBuilder, /analysisType === "latest_session"/);
   assert.match(activeSystemBuilder, /OLS solo con fechas reales/);
+});
+
+
+function assertPrompt1SourceGuards(source) {
+  assert.ok(source.includes("latest_session: sortedSessions[sortedSessions.length - 1] || null"));
+  assert.ok(source.includes("previous_comparable_sessions: selectComparableSessions(sortedSessions).sessions"));
+  assert.ok(source.includes("statistics: payload.statistics"));
+  assert.ok(source.includes("data_quality: payload.data_quality"));
+  assert.ok(source.includes("IF = NP / filters.ftp_w"));
+  assert.ok(source.includes("nunca potencia media / FTP"));
+  assert.ok(source.includes("fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)"));
+}
+
+test("mutation check: detects removal of comparable sessions from the request", () => {
+  const mutated = worker.replace(
+    "previous_comparable_sessions: selectComparableSessions(sortedSessions).sessions,",
+    "previous_comparable_sessions: [],"
+  );
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects removal of statistics from the request", () => {
+  const mutated = worker.replaceAll("statistics: payload.statistics,", "statistics: {},");
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects regression from NP/FTP to average-power/FTP", () => {
+  const mutated = worker.replaceAll("IF = NP / filters.ftp_w", "IF = potencia media / filters.ftp_w");
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
+});
+
+test("mutation check: detects removal of the input budget rejection", () => {
+  const mutated = contextEngine.replace(
+    "fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)",
+    "fits: true"
+  );
+  assert.notEqual(mutated, contextEngine, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
 });
