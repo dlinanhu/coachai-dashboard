@@ -1,4 +1,4 @@
-import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, selectComparableSessions, PRIVACY_POLICY_VERSION } from "./context-engine.js";
+import { calculateTokenBudget, reduceSecondaryContext, findActivityCandidate, selectComparableSessions, extractTrendMethodology, PRIVACY_POLICY_VERSION } from "./context-engine.js";
 import { buildAthleteFragments, selectAndProtectAthleteContext } from "./athlete-context.js";
 
 const PROMPT_REPO = "dlinanhu/athleteProfile";
@@ -538,13 +538,7 @@ export default {
       "",
       ...(analysisType === "latest_session" ? [] : [
         "=== ESTÁNDAR METODOLÓGICO ===",
-        extractSections(prompts.standard, [
-          "1. Principio de comunicación",
-          "2. Comparabilidad antes de calcular",
-          "3. Estadística descriptiva mínima",
-          "4. Tendencia matemática",
-          "9. Calidad de datos y ausencia de información"
-        ], 4200)
+        extractTrendMethodology(prompts.standard)
       ]),
       "",
       analysisType === "latest_session"
@@ -627,13 +621,7 @@ export default {
           message_bytes: new TextEncoder().encode(JSON.stringify(messages)).length,
           system_prompt_chars: system.length,
           selected_prompt_chars: selectedPrompt.length,
-          methodology_chars: analysisType === "latest_session" ? 0 : extractSections(prompts.standard, [
-            "1. Principio de comunicación",
-            "2. Comparabilidad antes de calcular",
-            "3. Estadística descriptiva mínima",
-            "4. Tendencia matemática",
-            "9. Calidad de datos y ausencia de información"
-          ], 4200).length,
+          methodology_chars: analysisType === "latest_session" ? 0 : extractTrendMethodology(prompts.standard).length,
           user_payload_bytes: new TextEncoder().encode(JSON.stringify({ ...userData, athlete_context: selectedAthleteContext })).length,
           athlete_context_bytes: new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length,
           sessions_in_cohort: payload.sessions.length,
