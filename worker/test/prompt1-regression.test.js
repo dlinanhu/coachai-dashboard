@@ -96,12 +96,12 @@ test("latest-session system instructions do not add the trend OLS methodology", 
 
 
 function assertPrompt1SourceGuards(source) {
-  assert.match(source, /latest_session:\\s*sortedSessions\\[sortedSessions\\.length - 1\\]\\s*\\|\\|\\s*null/);
-  assert.match(source, /previous_comparable_sessions:\\s*selectComparableSessions\\(sortedSessions\\)\\.sessions/);
-  assert.match(source, /statistics:\\s*payload\\.statistics/);
-  assert.match(source, /data_quality:\\s*payload\\.data_quality/);
-  assert.match(source, /IF = NP \\/ filters\\.ftp_w/);
-  assert.match(source, /nunca potencia media \\/ FTP/);
+  assert.ok(source.includes("latest_session: sortedSessions[sortedSessions.length - 1] || null"));
+  assert.ok(source.includes("previous_comparable_sessions: selectComparableSessions(sortedSessions).sessions"));
+  assert.ok(source.includes("statistics: payload.statistics"));
+  assert.ok(source.includes("data_quality: payload.data_quality"));
+  assert.ok(source.includes("IF = NP / filters.ftp_w"));
+  assert.ok(source.includes("nunca potencia media / FTP"));
 }
 
 test("mutation check: detects removal of comparable sessions from the request", () => {
