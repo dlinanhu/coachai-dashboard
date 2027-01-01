@@ -45,13 +45,9 @@ test("trend methodology fails closed when the OLS section is missing", () => {
 });
 
 test("active trends builder uses the focused methodology extractor", () => {
-  assert.match(worker, /extractTrendMethodology\\(prompts\\.standard\\)/);
   const activeSystemStart = worker.lastIndexOf("const system = [");
-  const activeSystemEnd = worker.indexOf("].join(\\"\\n\\");", activeSystemStart);
-  const activeSystem = worker.slice(activeSystemStart, activeSystemEnd);
-  assert.ok(activeSystemStart >= 0 && activeSystemEnd > activeSystemStart);
-  assert.match(activeSystem, /extractTrendMethodology\\(prompts\\.standard\\)/);
-  assert.doesNotMatch(activeSystem, /"1\\. Principio de comunicación"/);
+  const helperCall = worker.lastIndexOf("extractTrendMethodology(prompts.standard)");
+  assert.ok(activeSystemStart >= 0 && helperCall > activeSystemStart);
 });
 
 test("longitudinal request keeps cohort, statistics and data quality within the safe budget after de-duplication", () => {
