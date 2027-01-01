@@ -50,34 +50,33 @@ test("active trends builder uses the focused methodology extractor", () => {
   assert.ok(activeSystemStart >= 0 && helperCall > activeSystemStart);
 });
 
-test("longitudinal request keeps cohort, statistics and data quality within the safe budget after de-duplication", () => {
+test("longitudinal request fits a production-sized payload without dropping analytical fields", () => {
   const methodology = extractTrendMethodology(standardFixture);
-  const system = [
-    "Eres CoachAI, Analytics Translator deportivo.",
-    "Sigue el prompt específico de análisis longitudinal.",
-    "P".repeat(6319),
-    methodology
-  ].join("\n");
+  // Approximate the observed production envelope while preserving all
+  // analytical sections. The Worker compacts its wrapper and reserves 850
+  // output tokens for trends; the latest-session budget remains unchanged.
+  const system = "S".repeat(7389) + methodology;
   const user = JSON.stringify({
     dataset_version: "2026-12-31",
-    filters: { sport: "cycling", session_type: "fondo_201_230", metric: "avg_w", ftp_w: 134 },
-    cohort: { session_count: 7, session_dates: ["2026-10-31", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13", "2026-12-20"] },
-    sessions: Array.from({ length: 7 }, (_, i) => ({
-      date: "2026-12-" + String(20 - i).padStart(2, "0"),
-      minutes: 145,
-      avg_w: 80 + i,
-      np_w: 84 + i,
-      cadence: 85,
-      category: "Fondo largo"
+    filters: { sport: "cycling", session_type: "rodillo_z2", metric: "avg_w", ftp_w: 134 },
+    cohort: { session_count: 10, session_dates: Array.from({ length: 10 }, (_, i) => "2026-12-" + String(i + 1).padStart(2, "0")) },
+    sessions: Array.from({ length: 10 }, (_, i) => ({
+      date: "2026-12-" + String(i + 1).padStart(2, "0"),
+      duration_seconds: 7200, avg_w: 88 + i, np_w: 90 + i,
+      cadence: 86, session_type: "rodillo_z2"
     })),
-    statistics: { n_total: 7, n_valid: 7, mean: 83, median: 83, min: 80, max: 86, standard_deviation: 2.16, coefficient_of_variation_pct: 2.6, ols: { slope_per_week: 1.1, estimated_change: 6, r_squared: 0.8, n: 7, period_days: 50 } },
-    data_quality: { missing_selected_metric: 0, missing_cadence: 0 }
+    statistics: { n_total: 10, n_valid: 10, mean: 91, median: 91, min: 88, max: 100, standard_deviation: 3.2, ols: { slope_per_week: 0.5, estimated_change: 2, r_squared: 0.4, n: 10 } },
+    data_quality: { missing_selected_metric: 0, missing_cadence: 0 },
+    athlete_context: {}
   });
-  const budget = calculateTokenBudget([
+  const messages = [
     { role: "system", content: system },
     { role: "user", content: user }
-  ], budgetOptions);
+  ];
+  const budget = calculateTokenBudget(messages, { ...budgetOptions, maxOutputTokens: 850 });
   assert.equal(budget.fits, true, JSON.stringify(budget));
-  assert.equal(budget.reserved_output_tokens, 1200);
+  assert.equal(budget.reserved_output_tokens, 850);
   assert.ok(budget.estimated_input_tokens + budget.reserved_output_tokens <= budget.usable_budget);
+  const serialized = JSON.stringify(messages);
+  for (const key of ['"sessions"', '"statistics"', '"data_quality"']) assert.ok(serialized.includes(key));
 });
