@@ -77,6 +77,8 @@ test("longitudinal request fits a production-sized payload without dropping anal
   assert.equal(budget.fits, true, JSON.stringify(budget));
   assert.equal(budget.reserved_output_tokens, 850);
   assert.ok(budget.estimated_input_tokens + budget.reserved_output_tokens <= budget.usable_budget);
-  const serialized = JSON.stringify(messages);
-  for (const key of ['"sessions"', '"statistics"', '"data_quality"']) assert.ok(serialized.includes(key));
+  const userPayload = JSON.parse(messages[1].content);
+  assert.equal(userPayload.sessions.length, 10);
+  assert.equal(userPayload.statistics.n_total, 10);
+  assert.equal(userPayload.data_quality.missing_selected_metric, 0);
 });
