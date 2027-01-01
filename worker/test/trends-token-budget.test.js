@@ -50,10 +50,18 @@ test("active trends builder uses the focused methodology extractor", () => {
   assert.ok(activeSystemStart >= 0 && helperCall > activeSystemStart);
 });
 
+test("trends response requests complete Markdown without HTML line-break tags", () => {
+  assert.match(worker, /no dejes frases, listas ni apartados abiertos/);
+  assert.match(worker, /No uses etiquetas HTML \(incluido <br>\)/);
+  assert.match(worker, /Math\.min\(parsePositiveInteger\(env\.AI_MAX_TOKENS, 1200\), 1200\)/);
+  assert.match(worker, /provider_completion:/);
+  assert.match(worker, /finish_reason:/);
+});
+
 test("longitudinal request fits a production-sized payload without dropping analytical fields", () => {
   const methodology = extractTrendMethodology(standardFixture);
   // Approximate the observed production envelope while preserving all
-  // analytical sections. The Worker compacts its wrapper and reserves 850
+  // analytical sections. The Worker compacts its wrapper and reserves 1200
   // output tokens for trends; the latest-session budget remains unchanged.
   const system = "S".repeat(7389 - methodology.length) + methodology;
   const user = JSON.stringify({
@@ -73,9 +81,9 @@ test("longitudinal request fits a production-sized payload without dropping anal
     { role: "system", content: system },
     { role: "user", content: user }
   ];
-  const budget = calculateTokenBudget(messages, { ...budgetOptions, maxOutputTokens: 850 });
+  const budget = calculateTokenBudget(messages, { ...budgetOptions, maxOutputTokens: 1200 });
   assert.equal(budget.fits, true, JSON.stringify(budget));
-  assert.equal(budget.reserved_output_tokens, 850);
+  assert.equal(budget.reserved_output_tokens, 1200);
   assert.ok(budget.estimated_input_tokens + budget.reserved_output_tokens <= budget.usable_budget);
   const userPayload = JSON.parse(messages[1].content);
   assert.equal(userPayload.sessions.length, 10);
