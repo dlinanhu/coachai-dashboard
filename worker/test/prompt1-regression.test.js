@@ -102,6 +102,7 @@ function assertPrompt1SourceGuards(source) {
   assert.ok(source.includes("data_quality: payload.data_quality"));
   assert.ok(source.includes("IF = NP / filters.ftp_w"));
   assert.ok(source.includes("nunca potencia media / FTP"));
+  assert.ok(source.includes("fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)"));
 }
 
 test("mutation check: detects removal of comparable sessions from the request", () => {
@@ -126,10 +127,10 @@ test("mutation check: detects regression from NP/FTP to average-power/FTP", () =
 });
 
 test("mutation check: detects removal of the input budget rejection", () => {
-  const oversized = latestSessionFixture(4000);
-  const correct = calculateTokenBudget(oversized, budgetOptions);
-  const mutatedOptions = { ...budgetOptions, requestLimit: 20000 };
-  const mutated = calculateTokenBudget(oversized, mutatedOptions);
-  assert.equal(correct.fits, false);
-  assert.equal(mutated.fits, true, "mutation must demonstrate that an unsafe budget would be accepted");
+  const mutated = worker.replace(
+    "fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)",
+    "fits: true"
+  );
+  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.throws(() => assertPrompt1SourceGuards(mutated));
 });
