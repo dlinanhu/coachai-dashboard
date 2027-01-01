@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { calculateTokenBudget, selectComparableSessions } from "../src/context-engine.js";
 
 const worker = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+const contextEngine = await readFile(new URL("../src/context-engine.js", import.meta.url), "utf8");
 
 const budgetOptions = {
   tpmLimit: 8000,
@@ -127,10 +128,10 @@ test("mutation check: detects regression from NP/FTP to average-power/FTP", () =
 });
 
 test("mutation check: detects removal of the input budget rejection", () => {
-  const mutated = worker.replace(
+  const mutated = contextEngine.replace(
     "fits: estimatedTotalTokens <= Math.min(usableTpmBudget, requestLimit)",
     "fits: true"
   );
-  assert.notEqual(mutated, worker, "mutation fixture must change the source");
+  assert.notEqual(mutated, contextEngine, "mutation fixture must change the source");
   assert.throws(() => assertPrompt1SourceGuards(mutated));
 });
