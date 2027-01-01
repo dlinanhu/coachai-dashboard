@@ -114,13 +114,13 @@ test("mutation check: detects removal of comparable sessions from the request", 
 });
 
 test("mutation check: detects removal of statistics from the request", () => {
-  const mutated = worker.replace("statistics: payload.statistics,", "statistics: {},");
+  const mutated = worker.replaceAll("statistics: payload.statistics,", "statistics: {},");
   assert.notEqual(mutated, worker, "mutation fixture must change the source");
   assert.throws(() => assertPrompt1SourceGuards(mutated));
 });
 
 test("mutation check: detects regression from NP/FTP to average-power/FTP", () => {
-  const mutated = worker.replace("IF = NP / filters.ftp_w", "IF = potencia media / filters.ftp_w");
+  const mutated = worker.replaceAll("IF = NP / filters.ftp_w", "IF = potencia media / filters.ftp_w");
   assert.notEqual(mutated, worker, "mutation fixture must change the source");
   assert.throws(() => assertPrompt1SourceGuards(mutated));
 });
