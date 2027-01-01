@@ -55,7 +55,7 @@ test("longitudinal request fits a production-sized payload without dropping anal
   // Approximate the observed production envelope while preserving all
   // analytical sections. The Worker compacts its wrapper and reserves 850
   // output tokens for trends; the latest-session budget remains unchanged.
-  const system = "S".repeat(7389) + methodology;
+  const system = "S".repeat(7389 - methodology.length) + methodology;
   const user = JSON.stringify({
     dataset_version: "2026-12-31",
     filters: { sport: "cycling", session_type: "rodillo_z2", metric: "avg_w", ftp_w: 134 },
