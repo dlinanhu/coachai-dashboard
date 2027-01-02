@@ -636,7 +636,7 @@ export default {
         diagnostics: {
           message_bytes: new TextEncoder().encode(JSON.stringify(messages)).length,
           system_prompt_chars: system.length,
-          selected_prompt_chars: selectedPrompt.length,
+          selected_prompt_chars: trendPrompt.length,
           methodology_chars: analysisType === "latest_session" ? 0 : extractTrendMethodology(prompts.standard).length,
           user_payload_bytes: new TextEncoder().encode(JSON.stringify({ ...userData, athlete_context: selectedAthleteContext })).length,
           athlete_context_bytes: new TextEncoder().encode(JSON.stringify(selectedAthleteContext)).length,
