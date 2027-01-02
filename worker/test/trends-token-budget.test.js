@@ -63,6 +63,15 @@ test("trends response requests complete Markdown without HTML line-break tags", 
   assert.match(worker, /finish_reason:/);
 });
 
+test("longitudinal prompt excludes duplicated contract and metadata sections", () => {
+  assert.match(worker, /const trendPrompt = analysisType === "trends"/);
+  assert.match(worker, /"Procedimiento obligatorio"/);
+  assert.match(worker, /"Reglas de disponibilidad de datos"/);
+  assert.match(worker, /"Formato de salida"/);
+  assert.match(worker, /trendPrompt,/);
+  assert.doesNotMatch(worker.slice(worker.indexOf("const system = analysisType"), worker.indexOf("const sortedSessions")), /selectedPrompt,/);
+});
+
 test("longitudinal request fits a production-sized payload without dropping analytical fields", () => {
   const methodology = extractTrendMethodology(standardFixture);
   // Approximate the observed production envelope while preserving all
