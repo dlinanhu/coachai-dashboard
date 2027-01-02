@@ -50,6 +50,11 @@ test("active trends builder uses the focused methodology extractor", () => {
   assert.ok(activeSystemStart >= 0 && helperCall > activeSystemStart);
 });
 
+test("analysis cache key is versioned to invalidate stale generated responses", () => {
+  assert.match(worker, /response_engine_version:\s*responseEngineVersion/);
+  assert.match(worker, /const responseEngineVersion = "2027-01-01-trends-output-v2"/);
+});
+
 test("trends response requests complete Markdown without HTML line-break tags", () => {
   assert.match(worker, /no dejes frases, listas ni apartados abiertos/);
   assert.match(worker, /No uses etiquetas HTML \(incluido <br>\)/);
