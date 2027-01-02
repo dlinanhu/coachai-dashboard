@@ -504,7 +504,11 @@ export default {
 
     const analysisType = payload.analysis_type;
     const selectedPrompt = analysisType === "latest_session" ? prompts.latest : prompts.analysis;
+    // Bump when Worker response-generation behavior changes. This prevents
+    // previously cached analyses from masking prompt, formatting, or output fixes.
+    const responseEngineVersion = "2027-01-01-trends-output-v2";
     const cacheKey = await sha256(JSON.stringify({
+      response_engine_version: responseEngineVersion,
       analysis_type: analysisType,
       contract: payload.contract_version,
       dataset: payload.dataset,
